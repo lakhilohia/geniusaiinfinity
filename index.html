@@ -286,8 +286,8 @@
       <h3 style="margin-top:0">🔑 Admin login</h3>
       <p class="sub">Sirf admin/practitioner ke liye — full access bina payment.</p>
       <div class="grid cols2">
-        <input type="email" id="adminEmail" placeholder="Admin email">
-        <input type="text" id="adminPass" placeholder="Admin passcode">
+        <input type="text" id="adminEmail" placeholder="Admin username (lakhilohia)">
+        <input type="password" id="adminPass" placeholder="Admin passcode">
       </div>
       <button class="btn block" style="margin-top:8px" onclick="adminLogin()">Admin Login</button>
     </div>
@@ -613,8 +613,9 @@ function isFull(){ return true; }
 /* ---------- Subscription / trial / VIP / admin access model ---------- */
 const TRIAL_DAYS = 10;
 const VIP_WEEK_PRICE = 100;
-// CHANGE THIS admin passcode before going live (client-side gate — keep it private).
-const ADMIN_PASS = "lohia@2026";
+// Admin login: username "lakhilohia" (or an admin email) + this passcode. Client-side soft gate.
+const ADMIN_USER = "lakhilohia";
+const ADMIN_PASS = "Lohia@2026";
 const DAY = 86400000;
 function firstUseTs(){
   let t = +(localStorage.getItem(LS.first)||0);
@@ -634,12 +635,13 @@ function accessState(){
   return {mode:"locked", msg:"🔒 Trial khatam. Full access ke liye ₹"+VIP_WEEK_PRICE+"/week VIP pass lein, ya admin login karein."};
 }
 function adminLogin(){
-  const em=(document.getElementById('adminEmail').value||"").trim().toLowerCase();
+  const idv=(document.getElementById('adminEmail').value||"").trim().toLowerCase();
   const pw=(document.getElementById('adminPass').value||"").trim();
-  if(ADMIN_EMAILS.includes(em) && pw===ADMIN_PASS){
+  const okId = idv===ADMIN_USER || ADMIN_EMAILS.includes(idv);
+  if(okId && pw===ADMIN_PASS){
     localStorage.setItem(LS.admin,"1"); toast("👑 Admin login successful — full access.");
     renderAccess(); refreshGated();
-  } else toast("Galat admin email ya passcode.");
+  } else toast("Galat admin username ya passcode.");
 }
 function adminLogout(){ localStorage.removeItem(LS.admin); toast("Admin logout."); renderAccess(); refreshGated(); }
 // Paywall card shown in gated tabs when locked

@@ -7,8 +7,9 @@
 - **Admin login** — admin email + passcode unlocks everything with no payment.
 
 ## Admin login
-- Admin emails: `advlakhilohia@gmail.com`, `lakhilohia23@gmail.com`
-- Default passcode: **`lohia@2026`** → **change it** in `index.html` (search `ADMIN_PASS`). Note: this is a client-side gate (visible in the page source), so keep it private; it is a soft lock, not bank-grade security.
+- **Username:** `lakhilohia` (admin emails `advlakhilohia@gmail.com` / `lakhilohia23@gmail.com` also work)
+- **Passcode:** `Lohia@2026`
+- To change later, edit `index.html` (search `ADMIN_USER` / `ADMIN_PASS`). Note: this is a client-side gate (visible in the page source), so keep it private; it is a soft lock, not bank-grade security.
 
 ## Deploy with working payments (recommended: connect Git)
 Payments need the serverless functions in `netlify/functions/`, so deploy from the repo (not just drag-drop):
