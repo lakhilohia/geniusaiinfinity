@@ -1,6 +1,10 @@
-# Netlify configuration for CoserveU (static, offline-first)
+# Netlify configuration for CoserveU (static + serverless functions)
 [build]
   publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
 
 # Serve the service worker with no cache so updates propagate.
 [[headers]]

@@ -251,30 +251,45 @@
     </div>
 
     <div class="card">
-      <h2 data-i18n="registerTitle">Login / Register (optional)</h2>
-      <p class="sub">Saare features <b>bina login</b> ke bhi free hain. Login karne par aapki details
-        <b>is device</b> par save hoti hain; consent + internet ho to practitioner ki private sheet me sync hoti hain.</p>
+      <h2 data-i18n="registerTitle">User Login / Register</h2>
+      <p class="sub">Pehle <b>10 din FREE</b> — sab features dekho, check karo, apni bimari samjho. 11वें din se full
+        access ke liye <b>₹100 / week VIP pass</b>. Details <b>is device</b> par save hoti hain.</p>
       <form id="loginForm" class="grid cols3">
         <div><label class="fld" data-i18n="nameLbl">Full name</label><input type="text" id="fName" required placeholder="e.g. Ramesh Kumar"></div>
         <div><label class="fld" data-i18n="emailLbl">Email</label><input type="email" id="fEmail" required placeholder="you@email.com"></div>
+        <div><label class="fld">Mobile (10-digit)</label><input type="text" id="fPhone" inputmode="numeric" maxlength="10" placeholder="9876543210"></div>
         <div><label class="fld" data-i18n="addrLbl">City / Address</label><input type="text" id="fAddr" placeholder="City"></div>
         <div style="grid-column:1/-1">
-          <label style="display:flex; gap:8px; font-size:12px; color:#334155; align-items:flex-start">
+          <label style="display:flex; gap:8px; font-size:12px; color:#cbd5e1; align-items:flex-start">
             <input type="checkbox" id="fConsent">
             <span data-i18n="consentLbl">I consent to my name, email, address and login time being recorded and,
             when online, synced to the practitioner's private admin sheet for care and audit.</span>
           </label>
         </div>
-        <button type="submit" class="btn block" style="grid-column:1/-1" data-i18n="startBtn">Start Session</button>
+        <button type="submit" class="btn block" style="grid-column:1/-1" data-i18n="startBtn">Login / Register</button>
       </form>
       <div id="roleAlert" class="hide"></div>
     </div>
 
+    <div class="card" id="accessCard">
+      <h2>🎟️ Your access</h2>
+      <div id="accessBanner" class="alert paid" style="display:block">Loading…</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px">
+        <button class="btn" onclick="startPayment()">💳 Pay ₹100 / week (VIP)</button>
+        <button class="btn ghost" onclick="goTab('donate')">❤️ Donate</button>
+      </div>
+      <p class="kv" style="margin-top:8px">Payment ke liye internet chahiye; payment hone ke baad VIP pass
+        <b>apne aap activate</b> ho jata hai aur phir app <b>offline bhi</b> chalega VIP week bhar.</p>
+    </div>
+
     <div class="card">
-      <h3 style="margin-top:0">Access — sab kuch FREE 🎉</h3>
-      <p class="kv" style="margin:2px 0">• <b>Sabhi features free</b> — symptom checker, full diet, herbal dosing, Sujok maps, mantra, tantra, reference books. Koi ₹100/week fee nahi.</p>
-      <p class="kv" style="margin:2px 0">• <b>Login optional</b> — bina login bhi sab chalega. Admin email se login karne par audit sync milta hai.</p>
-      <p class="kv" style="margin:2px 0">• <b>❤️ Donation swaeksha</b> — sirf agar app se sach me fayda ho. <a href="#" onclick="goTab('donate');return false">Donate tab kholein</a>.</p>
+      <h3 style="margin-top:0">🔑 Admin login</h3>
+      <p class="sub">Sirf admin/practitioner ke liye — full access bina payment.</p>
+      <div class="grid cols2">
+        <input type="email" id="adminEmail" placeholder="Admin email">
+        <input type="text" id="adminPass" placeholder="Admin passcode">
+      </div>
+      <button class="btn block" style="margin-top:8px" onclick="adminLogin()">Admin Login</button>
     </div>
   </section>
 
@@ -492,7 +507,7 @@
    CoserveU — offline-first logic (vanilla JS, no dependencies)
    ============================================================ */
 const ADMIN_EMAILS = ["advlakhilohia@gmail.com", "lakhilohia23@gmail.com"];
-const LS = { user:"coserveu_user", meals:"coserveu_meals", pending:"coserveu_pending", script:"coserveu_script_url", lang:"coserveu_lang" };
+const LS = { user:"coserveu_user", meals:"coserveu_meals", pending:"coserveu_pending", script:"coserveu_script_url", lang:"coserveu_lang", first:"coserveu_first_use", vip:"coserveu_vip_until", admin:"coserveu_admin" };
 let currentUser = safeParse(localStorage.getItem(LS.user), null);
 
 function safeParse(s, fb){ try{ return s? JSON.parse(s): fb; }catch(e){ return fb; } }
@@ -594,6 +609,61 @@ function role(){
 }
 // Full access is FREE for everyone now (paywall removed). Donations are voluntary.
 function isFull(){ return true; }
+
+/* ---------- Subscription / trial / VIP / admin access model ---------- */
+const TRIAL_DAYS = 10;
+const VIP_WEEK_PRICE = 100;
+// CHANGE THIS admin passcode before going live (client-side gate — keep it private).
+const ADMIN_PASS = "lohia@2026";
+const DAY = 86400000;
+function firstUseTs(){
+  let t = +(localStorage.getItem(LS.first)||0);
+  if(!t){ t = Date.now(); localStorage.setItem(LS.first, String(t)); }
+  return t;
+}
+function trialLeftDays(){ return Math.max(0, TRIAL_DAYS - Math.floor((Date.now()-firstUseTs())/DAY)); }
+function vipUntilTs(){ return +(localStorage.getItem(LS.vip)||0); }
+function vipLeftDays(){ return Math.max(0, Math.ceil((vipUntilTs()-Date.now())/DAY)); }
+function isAdmin(){ return localStorage.getItem(LS.admin)==="1"; }
+function accessOK(){ return isAdmin() || trialLeftDays()>0 || Date.now()<vipUntilTs(); }
+function accessState(){
+  if(isAdmin()) return {mode:"admin", msg:"👑 ADMIN — full unlimited access."};
+  if(Date.now()<vipUntilTs()) return {mode:"vip", msg:"⭐ VIP active — "+vipLeftDays()+" din baaki. Full access (offline bhi)."};
+  const t=trialLeftDays();
+  if(t>0) return {mode:"trial", msg:"🆓 Free trial — "+t+" din baaki (total "+TRIAL_DAYS+" din free)."};
+  return {mode:"locked", msg:"🔒 Trial khatam. Full access ke liye ₹"+VIP_WEEK_PRICE+"/week VIP pass lein, ya admin login karein."};
+}
+function adminLogin(){
+  const em=(document.getElementById('adminEmail').value||"").trim().toLowerCase();
+  const pw=(document.getElementById('adminPass').value||"").trim();
+  if(ADMIN_EMAILS.includes(em) && pw===ADMIN_PASS){
+    localStorage.setItem(LS.admin,"1"); toast("👑 Admin login successful — full access.");
+    renderAccess(); refreshGated();
+  } else toast("Galat admin email ya passcode.");
+}
+function adminLogout(){ localStorage.removeItem(LS.admin); toast("Admin logout."); renderAccess(); refreshGated(); }
+// Paywall card shown in gated tabs when locked
+function lockedCard(){
+  return `<div class="block-note" style="text-align:left">
+    <p style="font-weight:700;font-size:14px;margin:0 0 6px">🔒 Ye feature VIP/trial ke liye hai</p>
+    <p style="margin:0 0 8px">Aapka 10-din free trial khatam ho gaya. Full access (diagnosis, diet, herbs, Sujok,
+      mantra, library) ke liye <b>₹${VIP_WEEK_PRICE} / week VIP pass</b> lein. Payment ke baad VIP <b>apne aap</b>
+      activate ho jata hai aur phir offline bhi chalta hai.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" onclick="startPayment()">💳 Pay ₹${VIP_WEEK_PRICE}/week</button>
+      <button class="btn sm ghost" onclick="goHome()">🔑 Admin login / details</button>
+    </div></div>`;
+}
+function renderAccess(){
+  const b=document.getElementById('accessBanner'); if(!b) return;
+  const s=accessState();
+  b.className = "alert "+(s.mode==="locked"?"free":(s.mode==="admin"?"admin":"paid"));
+  b.innerHTML = s.msg + (isAdmin()?' <button class="btn sm ghost" onclick="adminLogout()">Logout admin</button>':'');
+}
+// Re-render all gated tabs after access changes
+function refreshGated(){
+  renderHerbs(); renderTherapies(); renderTraditions(); renderLibrary();
+}
 
 /* ============================================================
    KNOWLEDGE BASE
@@ -862,15 +932,15 @@ document.getElementById('loginForm').addEventListener('submit', (e)=>{
   const name=document.getElementById('fName').value.trim();
   const email=document.getElementById('fEmail').value.trim().toLowerCase();
   const addr=document.getElementById('fAddr').value.trim();
+  const phone=(document.getElementById('fPhone').value||"").trim();
   const consent=document.getElementById('fConsent').checked;
   if(!name||!email){ toast("Naam aur email dono bharein / Enter name and email."); return; }
   const prevPaid = currentUser && currentUser.email===email ? !!currentUser.paid : false;
-  currentUser={ name, email, address:addr, loginTime:now(), consent, paid:prevPaid };
+  currentUser={ name, email, address:addr, phone, loginTime:now(), consent, paid:prevPaid };
   localStorage.setItem(LS.user, JSON.stringify(currentUser));
   if(consent) queueAudit(currentUser);
-  renderRole(); renderHerbs(); renderTherapies(); renderPending();
-  const r=role();
-  toast(r==="admin" ? "✅ ADMIN login — full master access!" : "✅ Logged in — sab features free & unlocked.");
+  renderRole(); renderAccess(); refreshGated(); renderPending();
+  toast("✅ Logged in. "+accessState().msg);
 });
 
 function renderRole(){
@@ -883,8 +953,54 @@ function renderRole(){
     box.innerHTML="<span><b>Full access active (free)</b> — sabhi features khule hain. Welcome, "+esc(currentUser.name)+". Agar app se fayda ho to swaeksha se donate kar sakte hain.</span>"+
       "<button class='btn sm' onclick=\"goTab('donate')\">❤️ Donate</button>"; }
 }
-// Kept for backward-compat; now just guides to the donation tab (no paywall).
-function subscribe(){ goTab('donate'); }
+// Kept for backward-compat; now routes to payment.
+function subscribe(){ startPayment(); }
+
+/* ---------- Cashfree VIP payment (online only; unlock works offline after) ---------- */
+function loadCashfreeSDK(){
+  return new Promise((res,rej)=>{
+    if(window.Cashfree) return res();
+    const s=document.createElement('script'); s.src='https://sdk.cashfree.com/js/v3/cashfree.js';
+    s.onload=res; s.onerror=()=>rej(new Error('SDK load failed — internet check karein')); document.head.appendChild(s);
+  });
+}
+async function startPayment(){
+  const u=currentUser||{};
+  if(!u.email || !u.name){ toast("Pehle Home tab par naam, email & mobile bhar ke Login karein."); goHome(); return; }
+  if(!/^[6-9]\d{9}$/.test(u.phone||"")){ toast("Home form me sahi 10-digit mobile number daalein."); goHome(); return; }
+  if(!navigator.onLine){ toast("💳 Payment ke liye internet zaroori hai. Online hokar try karein."); return; }
+  toast("Order ban raha hai…");
+  try{
+    const r=await fetch('/.netlify/functions/create-order',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:u.name,email:u.email,phone:u.phone})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok || !d.payment_session_id){
+      toast("Payment abhi setup nahi: "+(d.error||'server/keys missing. Netlify env me Cashfree keys daalein.'));
+      return;
+    }
+    await loadCashfreeSDK();
+    const cf = Cashfree({ mode: d.env==='production'?'production':'sandbox' });
+    cf.checkout({ paymentSessionId:d.payment_session_id, redirectTarget:'_self' });
+  }catch(e){ toast("Payment error: "+e.message); }
+}
+async function handlePaymentReturn(){
+  const url=new URL(location.href); const oid=url.searchParams.get('cf_order');
+  if(!oid) return;
+  toast("Payment verify ho raha hai…");
+  try{
+    const r=await fetch('/.netlify/functions/verify-order?order_id='+encodeURIComponent(oid));
+    const d=await r.json().catch(()=>({}));
+    if(d.paid){
+      const until=Date.now() + (d.vip_days||7)*DAY;
+      localStorage.setItem(LS.vip, String(until));
+      toast("✅ Payment successful! VIP pass "+(d.vip_days||7)+" din ke liye active.");
+    } else {
+      toast("Payment abhi complete nahi ("+(d.order_status||d.error||'pending')+").");
+    }
+  }catch(e){ toast("Verify nahi ho paya — internet check karein, phir Home par Pay dobara."); }
+  url.searchParams.delete('cf_order'); history.replaceState({},'',url.pathname+url.search+url.hash);
+  renderAccess(); refreshGated();
+}
 /* Small inline notice — works everywhere, including preview sandboxes that block alert() */
 function toast(msg){
   let t=document.getElementById('cu-toast');
@@ -933,6 +1049,7 @@ function buildConditionUI(){
 function analyzeSymptoms(){
   const picked=[...document.querySelectorAll('.sym:checked')].map(x=>x.value);
   if(picked.length===0){ toast("Kam se kam ek symptom tick karein / Select at least one symptom."); return; }
+  if(!accessOK()){ document.getElementById('symptomOut').innerHTML=lockedCard(); document.getElementById('symptomResults').classList.remove('hide'); document.getElementById('symptomResults').scrollIntoView({behavior:'smooth'}); return; }
   const map={ild:"ild",cough:"ild",cataract:"cataract",conjunctivitis:"conjunctivitis",ear:"ear",gallstone:"gallstone",digestion:"digestion",skin:"skin",insomnia:"insomnia"};
   const keys=[...new Set(picked.map(p=>map[p]))];
   renderProtocol(keys, document.getElementById('symptomOut'));
@@ -942,6 +1059,7 @@ function analyzeSymptoms(){
 function renderDietPlan(){
   const keys=[...document.querySelectorAll('.cond:checked')].map(x=>x.value);
   if(keys.length===0){ toast("Kam se kam ek condition tick karein / Select at least one condition."); return; }
+  if(!accessOK()){ document.getElementById('dietOut').innerHTML=lockedCard(); document.getElementById('dietResults').classList.remove('hide'); document.getElementById('dietResults').scrollIntoView({behavior:'smooth'}); return; }
   renderProtocol(keys, document.getElementById('dietOut'));
   document.getElementById('dietResults').classList.remove('hide');
   document.getElementById('dietResults').scrollIntoView({behavior:'smooth'});
@@ -1101,6 +1219,7 @@ function printPlan(){
 
 /* ---------- Herbs ---------- */
 function renderHerbs(){
+  if(!accessOK()){ document.getElementById('herbList').innerHTML=lockedCard(); return; }
   const full=isFull();
   document.getElementById('herbList').innerHTML = HERBS.map(h=>`
     <div class="herb">
@@ -1117,6 +1236,7 @@ function renderHerbs(){
 
 /* ---------- Therapies (Sujok/acupressure hand-maps + organ clock) ---------- */
 function renderTherapies(){
+  if(!accessOK()){ document.getElementById('therapyList').innerHTML=lockedCard(); return; }
   const full=isFull();
   const keys=["ild","cataract","conjunctivitis","ear","gallstone","digestion","skin","insomnia"];
   document.getElementById('therapyList').innerHTML =
@@ -1142,6 +1262,7 @@ function renderTherapies(){
 
 /* ---------- Traditions (Atharvaveda / Mantra / Tantra) ---------- */
 function renderTraditions(){
+  if(!accessOK()){ document.getElementById('traditionsOut').innerHTML=lockedCard(); return; }
   const t=TRADITIONS;
   let html=`<p class="sub">${t.intro}</p>`;
   html+=`<h3>Healing mantras (traditional chanting)</h3>`;
@@ -1187,6 +1308,7 @@ function fallbackCopy(t,cb){ const ta=document.createElement('textarea'); ta.val
 function renderLibrary(){
   const q=(document.getElementById('libSearch').value||"").trim().toLowerCase();
   const out=document.getElementById('libraryOut'), info=document.getElementById('libInfo');
+  if(!accessOK()){ out.innerHTML=lockedCard(); info.textContent=''; return; }
   let html="", total=0, shown=0;
   const hl=(s)=>{ if(!q) return esc(s); const i=s.toLowerCase().indexOf(q); if(i<0) return esc(s);
     return esc(s.slice(0,i))+"<mark>"+esc(s.slice(i,i+q.length))+"</mark>"+esc(s.slice(i+q.length)); };
@@ -1311,6 +1433,7 @@ function nidanRank(sel){
 function analyzeNidan(){
   const sel=[...document.querySelectorAll('.nsym:checked')].map(x=>x.value);
   if(sel.length===0){ toast("Kam se kam ek symptom tick karein."); return; }
+  if(!accessOK()){ document.getElementById('nidanOut').innerHTML=lockedCard(); document.getElementById('nidanResults').classList.remove('hide'); document.getElementById('nidanResults').scrollIntoView({behavior:'smooth'}); return; }
   const ranked=nidanRank(sel);
   NIDAN_LAST={sel, ranked};
   const out=document.getElementById('nidanOut');
@@ -1379,12 +1502,22 @@ function printReport(title, inner){
    Boot
    ============================================================ */
 cacheEnglish();
+firstUseTs(); // start the 10-day trial clock on first ever visit
 buildSymptomUI(); buildConditionUI(); buildNidanUI();
-renderRole(); renderHerbs(); renderTherapies(); renderTraditions(); renderMealLog(); renderPending();
+renderRole(); renderAccess(); renderHerbs(); renderTherapies(); renderTraditions(); renderMealLog(); renderPending();
 initDonate(); renderLibrary();
+if(currentUser){ // prefill login fields
+  try{ var f;
+    if((f=document.getElementById('fName'))) f.value=currentUser.name||"";
+    if((f=document.getElementById('fEmail'))) f.value=currentUser.email||"";
+    if((f=document.getElementById('fPhone'))) f.value=currentUser.phone||"";
+    if((f=document.getElementById('fAddr'))) f.value=currentUser.address||"";
+  }catch(e){}
+}
 const savedLang=localStorage.getItem(LS.lang)||"en";
 document.getElementById('langSel').value=savedLang; applyLang(savedLang);
 updateStatus();
+handlePaymentReturn(); // if returning from Cashfree, verify & activate VIP
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js').catch(()=>{}));

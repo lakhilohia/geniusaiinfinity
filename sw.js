@@ -5,7 +5,7 @@
  * Sheets audit sync ever needs the internet, and that is handled by the page,
  * not here.
  */
-const CACHE = 'coserveu-v6';
+const CACHE = 'coserveu-v7';
 const SHELL = [
   './',
   './index.html',
@@ -32,8 +32,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return; // never cache the audit POST
 
   const url = new URL(req.url);
-  // Never try to cache the Google Apps Script sync endpoint.
-  if (url.hostname.includes('script.google.com')) return;
+  // Never cache the Cashfree sync or the serverless payment functions (online-only).
+  if (url.hostname.includes('script.google.com') || url.hostname.includes('cashfree.com')) return;
+  if (url.pathname.startsWith('/.netlify/') || url.pathname.startsWith('/api/')) return;
 
   // Cache-first for our own origin (app shell) so it works fully offline.
   if (url.origin === self.location.origin) {
