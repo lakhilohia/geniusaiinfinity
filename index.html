@@ -198,6 +198,19 @@
   .dxcard:hover{border-color:rgba(52,211,153,.4)}
   button,a[role=button],label,.btn{cursor:pointer}
   @media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important} }
+  /* Research / feed cards */
+  .rgrid{display:grid; grid-template-columns:1fr; gap:12px}
+  @media(min-width:620px){ .rgrid{grid-template-columns:1fr 1fr} }
+  .rcard{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card2); display:flex; flex-direction:column}
+  .rcard .media{width:100%; aspect-ratio:16/9; background:#0d1424; object-fit:cover; display:block}
+  .rcard iframe.media{border:0}
+  .rcard .rbody{padding:12px}
+  .rcard h4{margin:0 0 6px; font-size:14px; color:#eef4fb; line-height:1.35}
+  .rcard p{margin:0; font-size:12.5px; color:var(--muted)}
+  .rcard a.more{display:inline-block; margin-top:8px; font-size:12px; font-weight:600}
+  .rsrc{font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:#6ee7b7; font-weight:700}
+  .studiopost{display:flex; justify-content:space-between; gap:8px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:13px; background:var(--card2)}
+  .studiopost .ops button{margin-left:6px}
 </style>
 </head>
 <body>
@@ -230,6 +243,7 @@
   <button data-tab="therapy" data-i18n="navTherapy">Sujok &amp; Acupressure</button>
   <button data-tab="traditions" data-i18n="navTraditions">Atharvaveda / Mantra / Tantra</button>
   <button data-tab="library" data-i18n="navLibrary">Reference Library (Granth)</button>
+  <button data-tab="research" data-i18n="navResearch">📚 Research &amp; Updates</button>
   <button data-tab="log" data-i18n="navLog">Meal Log</button>
   <button data-tab="donate" data-i18n="navDonate">❤️ Donate</button>
   <button data-tab="about" data-i18n="navAbout">About &amp; Safety</button>
@@ -451,6 +465,66 @@
     </div>
   </section>
 
+  <!-- ================= RESEARCH & UPDATES (public) + ADMIN STUDIO ================= -->
+  <section class="tabpane hide" data-pane="research">
+    <div class="card">
+      <h2 data-i18n="researchTitle">📚 Research &amp; Updates</h2>
+      <p class="sub">Nayi health research, medical books, videos &amp; visuals — admin ke posts aur ek live web
+        feed se auto-populate. Online par refresh hota hai; aakhri content <b>offline</b> bhi padh sakte ho.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="btn sm" onclick="loadResearch(true)">🔄 Refresh</button>
+        <span class="pill" id="researchInfo"></span>
+      </div>
+      <div id="researchCustom"></div>
+      <div id="researchOut"><p class="empty">Loading…</p></div>
+    </div>
+
+    <!-- Admin Studio: visible only to the logged-in admin -->
+    <div class="card hide" id="studioCard">
+      <h2>🛠️ Admin Studio (Blogger-style)</h2>
+      <p class="sub">HTML / CSS / JS / Markdown / code posts likho &amp; publish karo, aur custom API/RSS feed set
+        karo. Publish ke liye <b>server admin password</b> (Netlify <code>ADMIN_PASSWORD</code>) chahiye.</p>
+      <div id="studioLogin">
+        <div class="grid cols2">
+          <input type="password" id="cmsPass" placeholder="Server admin password">
+          <button class="btn" onclick="studioLogin()">Unlock editor</button>
+        </div>
+        <p class="kv" id="studioHint">Supabase keys na hone par content sirf test ke liye hoga (persist nahi hoga).</p>
+      </div>
+      <div id="studioEditor" class="hide">
+        <h3>Post editor</h3>
+        <div class="grid">
+          <input type="text" id="poTitle" placeholder="Title (e.g. New ILD research 2026)">
+          <div class="grid cols2">
+            <select id="poType"><option value="article">Article</option><option value="page">Page</option></select>
+            <select id="poMode"><option value="html">HTML (raw)</option><option value="markdown">Markdown</option><option value="code">Code snippet (shown, not run)</option></select>
+          </div>
+          <input type="text" id="poMedia" placeholder="Image/YouTube URL (optional)">
+          <textarea id="poBody" rows="6" placeholder="Body — HTML/Markdown/code" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px"></textarea>
+          <label style="display:flex;gap:8px;font-size:13px"><input type="checkbox" id="poPub" checked> Published (sabko dikhe)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="savePost()">💾 Save / Publish</button>
+            <button class="btn ghost" onclick="clearPostForm()">New</button>
+          </div>
+        </div>
+        <h3>Existing posts</h3>
+        <div id="studioPosts"></div>
+        <h3>Custom API / RSS feed (auto-populate)</h3>
+        <input type="text" id="cmsFeed" placeholder="https://… RSS or JSON API (e.g. PubMed RSS, a YouTube channel RSS)">
+        <h3>Custom HTML / CSS / JS (injected on Research tab)</h3>
+        <textarea id="cmsHtml" rows="3" placeholder="&lt;div&gt;Custom HTML…&lt;/div&gt;" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px;margin-bottom:6px"></textarea>
+        <textarea id="cmsCss" rows="2" placeholder="/* Custom CSS */" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px;margin-bottom:6px"></textarea>
+        <textarea id="cmsJs" rows="2" placeholder="// Custom JS (runs on Research tab)" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn" onclick="saveSettingsCms()">💾 Save feed &amp; custom code</button>
+          <button class="btn ghost" onclick="studioLogout()">Logout editor</button>
+        </div>
+        <p class="cite" style="margin-top:8px">Raw HTML/CSS/JS admin-trusted hai (aapki apni site). Server-side
+          languages (PHP/Python) run nahi honge — code snippet ki tarah dikhenge; browser JS chalega.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= MEAL LOG ================= -->
   <section class="tabpane hide" data-pane="log">
     <div class="card">
@@ -543,7 +617,7 @@ const I18N = {
     navHome:"होम", navSymptom:"लक्षण जाँच", navDiet:"आहार योजना", navHerbs:"औषधीय जड़ी-बूटियाँ",
     navTherapy:"सुजोक व एक्यूप्रेशर", navTraditions:"अथर्ववेद / मंत्र / तंत्र", navLibrary:"संदर्भ ग्रंथ", navDonate:"❤️ दान", navLog:"भोजन लॉग", navAbout:"जानकारी व सुरक्षा", navNidan:"🔎 निदान सहायक",
     libraryTitle:"संदर्भ ग्रंथालय (ऑफ़लाइन)", donateTitle:"❤️ दान करें (केवल यदि लाभ हुआ हो)", emergTitle:"🚑 आपातकालीन लक्षण — तुरंत अस्पताल जाएं",
-    nidanTitle:"🔎 निदान सहायक (संभावित रोग)", nidanBtn:"विश्लेषण करें व संभावित रोग देखें",
+    nidanTitle:"🔎 निदान सहायक (संभावित रोग)", nidanBtn:"विश्लेषण करें व संभावित रोग देखें", navResearch:"📚 रिसर्च व अपडेट्स", researchTitle:"📚 रिसर्च व अपडेट्स",
     welcomeTitle:"स्वागत है", registerTitle:"पंजीकरण / सत्र आरंभ करें", nameLbl:"पूरा नाम", emailLbl:"ईमेल", addrLbl:"शहर / पता",
     consentLbl:"मैं सहमत हूँ कि मेरा नाम, ईमेल, पता व लॉगिन समय दर्ज किया जाए और ऑनलाइन होने पर एडमिन शीट में सिंक हो।",
     startBtn:"सत्र आरंभ करें", symptomTitle:"इंटरैक्टिव लक्षण जाँच", analyzeBtn:"विश्लेषण करें व योजना बनाएं",
@@ -555,7 +629,7 @@ const I18N = {
     navHome:"Home", navSymptom:"Lakshan Check", navDiet:"Diet Plan", navHerbs:"Herbal Jadi-Booti",
     navTherapy:"Sujok & Acupressure", navTraditions:"Atharvaved / Mantra / Tantra", navLibrary:"Reference Granth", navDonate:"❤️ Donate", navLog:"Meal Log", navAbout:"Info & Safety", navNidan:"🔎 Nidan Sahayak",
     libraryTitle:"Reference Library (offline)", donateTitle:"❤️ Donate (only if it helped)", emergTitle:"🚑 Emergency signs — turant hospital jaayein",
-    nidanTitle:"🔎 Nidan Sahayak (sambhavit rog)", nidanBtn:"Analyze karein & sambhavit rog dekhein",
+    nidanTitle:"🔎 Nidan Sahayak (sambhavit rog)", nidanBtn:"Analyze karein & sambhavit rog dekhein", navResearch:"📚 Research & Updates", researchTitle:"📚 Research & Updates",
     welcomeTitle:"Swagat hai", registerTitle:"Register / Session shuru karein", nameLbl:"Pura naam", emailLbl:"Email", addrLbl:"Sheher / Pata",
     consentLbl:"Main sehmat hoon ki mera naam, email, pata aur login time record ho aur online hone par admin sheet me sync ho.",
     startBtn:"Session Shuru Karein", symptomTitle:"Interactive Lakshan Check", analyzeBtn:"Analyze karein & plan banayein",
@@ -660,10 +734,10 @@ function adminLogin(){
   const okId = idv===ADMIN_USER || ADMIN_EMAILS.includes(idv);
   if(okId && pw===ADMIN_PASS){
     localStorage.setItem(LS.admin,"1"); toast("👑 Admin login successful — full access.");
-    renderAccess(); refreshGated();
+    renderAccess(); refreshGated(); updateStudioVisibility();
   } else toast("Galat admin username ya passcode.");
 }
-function adminLogout(){ localStorage.removeItem(LS.admin); toast("Admin logout."); renderAccess(); refreshGated(); }
+function adminLogout(){ localStorage.removeItem(LS.admin); toast("Admin logout."); renderAccess(); refreshGated(); updateStudioVisibility(); }
 // Paywall card shown in gated tabs when locked
 function lockedCard(){
   return `<div class="block-note" style="text-align:left">
@@ -1521,13 +1595,137 @@ function printReport(title, inner){
 }
 
 /* ============================================================
+   Research & Updates + Admin Studio (CMS client)
+   ============================================================ */
+const CMS = '/.netlify/functions/cms';
+function cmsToken(){ return sessionStorage.getItem('coserveu_cms_token')||''; }
+function mdLite(s){ // minimal, safe markdown (input already escaped)
+  return esc(s)
+    .replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>')
+    .replace(/\[(.+?)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\n{2,}/g,'</p><p>').replace(/\n/g,'<br>');
+}
+function postMediaHTML(url){
+  if(!url) return "";
+  const yt=/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/.exec(url);
+  if(yt) return `<iframe class="media" src="https://www.youtube.com/embed/${esc(yt[1])}" allowfullscreen loading="lazy"></iframe>`;
+  return `<img class="media" src="${esc(url)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+}
+function renderPostBody(p){
+  if(p.mode==='code') return `<pre style="white-space:pre-wrap;overflow:auto;background:#0d1424;padding:10px;border-radius:8px;font-size:12px">${esc(p.body||'')}</pre>`;
+  if(p.mode==='markdown') return `<p>${mdLite(p.body||'')}</p>`;
+  return p.body||''; // html (admin-trusted)
+}
+function renderResearch(data){
+  const out=document.getElementById('researchOut'); const cust=document.getElementById('researchCustom');
+  const s=data.settings||{};
+  // custom CSS/HTML/JS (admin-trusted, contained to this tab)
+  let ch="";
+  if(s.customCss) ch+=`<style>${s.customCss}</style>`;
+  if(s.customHtml) ch+=`<div class="panel">${s.customHtml}</div>`;
+  cust.innerHTML=ch;
+  if(s.customJs){ try{ (new Function(s.customJs))(); }catch(e){ console.warn('custom JS error',e); } }
+  const posts=data.posts||[], feed=data.feed||[];
+  let html="";
+  if(posts.length){
+    html+=`<h3 style="margin-top:4px">📝 Posts from admin</h3><div class="rgrid">`;
+    html+=posts.map(p=>`<div class="rcard">${p.media?postMediaHTML(p.media):""}
+      <div class="rbody"><span class="rsrc">${esc(p.type||'article')}</span>
+        <h4>${esc(p.title||'')}</h4><div>${renderPostBody(p)}</div></div></div>`).join("");
+    html+=`</div>`;
+  }
+  if(feed.length){
+    html+=`<h3>🌐 Latest from the web</h3><div class="rgrid">`;
+    html+=feed.map(it=>`<div class="rcard">
+      ${ it.video? `<iframe class="media" src="${esc(it.video)}" allowfullscreen loading="lazy"></iframe>`
+        : (it.image? `<img class="media" src="${esc(it.image)}" alt="" loading="lazy" onerror="this.style.display='none'">`:"") }
+      <div class="rbody"><h4>${esc(it.title)}</h4>${it.desc?`<p>${esc(it.desc)}</p>`:""}
+        ${it.link?`<a class="more" href="${esc(it.link)}" target="_blank" rel="noopener">Read more →</a>`:""}</div></div>`).join("");
+    html+=`</div>`;
+  }
+  if(!posts.length && !feed.length && !ch) html=`<p class="empty">Abhi koi content nahi. Admin "Admin Studio" se posts likh sakta/feed laga sakta hai.</p>`;
+  out.innerHTML=html;
+}
+async function loadResearch(force){
+  const info=document.getElementById('researchInfo');
+  const cached=safeParse(localStorage.getItem('coserveu_research_cache'), null);
+  if(cached && !force){ renderResearch(cached); info.textContent='cached'; }
+  if(!navigator.onLine){ if(cached) info.textContent='offline (cached)'; else document.getElementById('researchOut').innerHTML="<p class='empty'>Offline — abhi tak koi content cache nahi hua.</p>"; return; }
+  info.textContent='refreshing…';
+  try{
+    const [pr,fr,sr]=await Promise.all([
+      fetch(CMS+'?action=posts'+(cmsToken()?'&token='+encodeURIComponent(cmsToken()):'')),
+      fetch(CMS+'?action=feed'),
+      fetch(CMS+'?action=settings')
+    ]);
+    const data={ posts:(await pr.json().catch(()=>({}))).posts||[], feed:(await fr.json().catch(()=>({}))).items||[], settings:(await sr.json().catch(()=>({}))).settings||{} };
+    localStorage.setItem('coserveu_research_cache', JSON.stringify(data));
+    renderResearch(data); info.textContent='updated';
+  }catch(e){ if(cached){ renderResearch(cached); info.textContent='cached (server off)'; } else { document.getElementById('researchOut').innerHTML="<p class='empty'>Backend abhi set nahi (Netlify functions + Supabase chahiye). Dekhein PAYMENTS/CMS setup.</p>"; info.textContent=''; } }
+}
+// --- Admin Studio ---
+function updateStudioVisibility(){ const c=document.getElementById('studioCard'); if(c) c.classList.toggle('hide', !isAdmin()); }
+async function studioLogin(){
+  const pw=document.getElementById('cmsPass').value;
+  if(!pw){ toast('Password daalein'); return; }
+  if(!navigator.onLine){ toast('Editor ke liye internet chahiye'); return; }
+  try{
+    const r=await fetch(CMS+'?action=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const d=await r.json().catch(()=>({}));
+    if(d.token){ sessionStorage.setItem('coserveu_cms_token',d.token); toast('✅ Editor unlocked'); showEditor(); }
+    else toast('Editor login fail: '+(d.error||'check ADMIN_PASSWORD in Netlify'));
+  }catch(e){ toast('Backend off — Netlify deploy + ADMIN_PASSWORD chahiye.'); }
+}
+function studioLogout(){ sessionStorage.removeItem('coserveu_cms_token'); document.getElementById('studioEditor').classList.add('hide'); document.getElementById('studioLogin').classList.remove('hide'); toast('Editor logout'); }
+function showEditor(){ document.getElementById('studioLogin').classList.add('hide'); document.getElementById('studioEditor').classList.remove('hide'); loadStudio(); }
+async function loadStudio(){
+  try{
+    const [pr,sr]=await Promise.all([ fetch(CMS+'?action=posts&token='+encodeURIComponent(cmsToken())), fetch(CMS+'?action=settings') ]);
+    const posts=(await pr.json()).posts||[]; const s=(await sr.json()).settings||{};
+    document.getElementById('cmsFeed').value=s.feedUrl||""; document.getElementById('cmsHtml').value=s.customHtml||"";
+    document.getElementById('cmsCss').value=s.customCss||""; document.getElementById('cmsJs').value=s.customJs||"";
+    document.getElementById('studioPosts').innerHTML = posts.length? posts.map(p=>`<div class="studiopost">
+      <span>${esc(p.title||'(untitled)')} ${p.published?'':'<span class="pill">draft</span>'}</span>
+      <span class="ops"><button class="btn sm ghost" onclick='editPost(${JSON.stringify(JSON.stringify(p))})'>Edit</button>
+      <button class="btn sm" style="background:#b91c1c" onclick="deletePost('${esc(p.id)}')">Del</button></span></div>`).join("")
+      : "<p class='empty'>Koi post nahi.</p>";
+  }catch(e){ toast('Studio load fail'); }
+}
+function clearPostForm(){ ['poTitle','poMedia','poBody'].forEach(id=>document.getElementById(id).value=""); document.getElementById('poPub').checked=true; document.getElementById('poType').value='article'; document.getElementById('poMode').value='html'; window._editId=null; }
+function editPost(js){ const p=JSON.parse(js); window._editId=p.id; document.getElementById('poTitle').value=p.title||""; document.getElementById('poMedia').value=p.media||""; document.getElementById('poBody').value=p.body||""; document.getElementById('poType').value=p.type||'article'; document.getElementById('poMode').value=p.mode||'html'; document.getElementById('poPub').checked=!!p.published; toast('Editing: '+(p.title||'')); goTab('research'); }
+async function savePost(){
+  const post={ id:window._editId||undefined, title:document.getElementById('poTitle').value.trim(),
+    type:document.getElementById('poType').value, mode:document.getElementById('poMode').value,
+    media:document.getElementById('poMedia').value.trim(), body:document.getElementById('poBody').value,
+    published:document.getElementById('poPub').checked };
+  if(!post.title){ toast('Title daalein'); return; }
+  try{
+    const r=await fetch(CMS+'?action=save_post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cmsToken(),post})});
+    const d=await r.json().catch(()=>({}));
+    if(d.ok){ toast('✅ Saved'); window._editId=null; clearPostForm(); loadStudio(); loadResearch(true); }
+    else toast('Save fail: '+(d.error||''));
+  }catch(e){ toast('Backend off'); }
+}
+async function deletePost(id){
+  try{ const r=await fetch(CMS+'?action=delete_post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cmsToken(),id})});
+    if((await r.json()).ok){ toast('Deleted'); loadStudio(); loadResearch(true); } }catch(e){ toast('Backend off'); }
+}
+async function saveSettingsCms(){
+  const settings={ feedUrl:document.getElementById('cmsFeed').value.trim(), customHtml:document.getElementById('cmsHtml').value,
+    customCss:document.getElementById('cmsCss').value, customJs:document.getElementById('cmsJs').value };
+  try{ const r=await fetch(CMS+'?action=save_settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cmsToken(),settings})});
+    if((await r.json()).ok){ toast('✅ Feed & custom code saved'); loadResearch(true); } else toast('Save fail'); }catch(e){ toast('Backend off'); }
+}
+
+/* ============================================================
    Boot
    ============================================================ */
 cacheEnglish();
 firstUseTs(); // start the 10-day trial clock on first ever visit
 buildSymptomUI(); buildConditionUI(); buildNidanUI();
 renderRole(); renderAccess(); renderHerbs(); renderTherapies(); renderTraditions(); renderMealLog(); renderPending();
-initDonate(); renderLibrary();
+initDonate(); renderLibrary(); updateStudioVisibility(); loadResearch(false);
 if(currentUser){ // prefill login fields
   try{ var f;
     if((f=document.getElementById('fName'))) f.value=currentUser.name||"";
