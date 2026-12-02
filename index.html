@@ -10,33 +10,33 @@
 <link rel="apple-touch-icon" href="./icon.svg" />
 <style>
   :root{
-    --bg:#0a0f1e; --card:#141c30; --card2:#1a2439; --ink:#e8edf7; --muted:#9fb0cc;
-    --line:#2a3654; --brand:#34d399; --brand2:#10b981; --brand-soft:rgba(52,211,153,.14);
+    --bg:#0a0e15; --card:#111a24; --card2:#15202c; --ink:#e9eff6; --muted:#93a4b6;
+    --line:#223140; --brand:#34d399; --brand2:#10b981; --brand-soft:rgba(52,211,153,.14);
+    --accent:#e2b857; --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
     --amber:#fbbf24; --amber-soft:rgba(251,191,36,.14); --indigo:#818cf8; --indigo-soft:rgba(129,140,248,.14);
-    --red:#f87171; --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.45);
+    --red:#f87171; --radius:16px; --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 12px 32px rgba(0,0,0,.4);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:#0a0f1e; color:var(--ink); line-height:1.5; -webkit-text-size-adjust:100%;
+    background:#0a0e15; color:var(--ink); line-height:1.55; -webkit-text-size-adjust:100%;
     min-height:100vh; display:flex; flex-direction:column;
     background-image:
-      radial-gradient(1200px 600px at 8% -10%, rgba(16,185,129,.18), transparent 60%),
-      radial-gradient(1000px 520px at 100% 0%, rgba(99,102,241,.18), transparent 55%),
-      radial-gradient(900px 700px at 50% 120%, rgba(217,70,239,.14), transparent 55%);
+      radial-gradient(1100px 560px at 12% -8%, rgba(16,185,129,.13), transparent 60%),
+      radial-gradient(900px 500px at 112% 8%, rgba(45,212,191,.09), transparent 55%);
     background-attachment:fixed;
   }
   a{color:var(--brand)}
   [dir=rtl]{text-align:right}
   .wrap{width:100%; max-width:900px; margin:0 auto; padding:16px; flex:1}
   header.top{
-    background:linear-gradient(120deg,#065f46 0%,#0891b2 45%,#6d28d9 100%); color:#fff; padding:14px 16px;
+    background:linear-gradient(120deg,#064e3b 0%,#065f5b 60%,#06544f 100%); color:#fff; padding:15px 16px;
     display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:0; z-index:40;
-    box-shadow:0 4px 24px rgba(109,40,217,.35); border-bottom:1px solid rgba(255,255,255,.12);
+    box-shadow:0 6px 24px rgba(0,0,0,.4); border-bottom:1px solid rgba(226,184,87,.35);
   }
-  header.top h1{font-size:20px; margin:0; letter-spacing:.5px; text-shadow:0 1px 8px rgba(0,0,0,.3)}
-  header.top p{margin:2px 0 0; font-size:11px; color:#c7f9ec}
+  header.top h1{font-family:var(--serif); font-size:22px; font-weight:600; margin:0; letter-spacing:.2px}
+  header.top p{margin:3px 0 0; font-size:11px; color:#bfeee0; letter-spacing:.2px}
   .hright{display:flex; align-items:center; gap:8px}
   #langSel{font-size:12px; padding:5px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(0,0,0,.25); color:#fff}
   .status{font-size:11px; padding:5px 10px; border-radius:999px; border:1px solid; white-space:nowrap}
@@ -178,6 +178,26 @@
   table.day{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px}
   table.day td{padding:6px 8px; border-bottom:1px solid var(--line)}
   table.day td:first-child{font-weight:600; white-space:nowrap; color:#cbd5e1}
+
+  /* ---- Professional polish pass ---- */
+  .card{border-radius:18px}
+  .card h2{font-family:var(--serif); color:#eef4fb; font-weight:600; letter-spacing:.2px; display:flex; align-items:center; gap:10px}
+  .card h2::before{content:""; width:4px; height:1.05em; border-radius:2px; background:linear-gradient(180deg,var(--brand),var(--accent)); flex:0 0 auto}
+  .card h3{color:#dbe6f2; letter-spacing:.2px}
+  .sub{max-width:68ch; line-height:1.6}
+  .btn{letter-spacing:.2px; border-radius:11px}
+  .btn:focus-visible,.btn.ghost:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  nav.tabs button{letter-spacing:.2px}
+  nav.tabs button.active{background:linear-gradient(180deg,transparent,rgba(52,211,153,.10))}
+  .tag{font-weight:700; letter-spacing:.6px}
+  .pill{letter-spacing:.2px}
+  a{text-underline-offset:2px}
+  :focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:6px}
+  input:focus,select:focus{outline:2px solid var(--brand); outline-offset:1px}
+  .donatecard,.dxcard,.herb,.panel,.condwrap{transition:border-color .2s ease, transform .2s ease}
+  .dxcard:hover{border-color:rgba(52,211,153,.4)}
+  button,a[role=button],label,.btn{cursor:pointer}
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important} }
 </style>
 </head>
 <body>
