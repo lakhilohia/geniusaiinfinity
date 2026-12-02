@@ -246,6 +246,7 @@
   <button data-tab="research" data-i18n="navResearch">📚 Research &amp; Updates</button>
   <button data-tab="log" data-i18n="navLog">Meal Log</button>
   <button data-tab="donate" data-i18n="navDonate">❤️ Donate</button>
+  <button data-tab="legal" data-i18n="navLegal">Legal &amp; Privacy</button>
   <button data-tab="about" data-i18n="navAbout">About &amp; Safety</button>
 </nav>
 
@@ -310,10 +311,30 @@
       <div id="accessBanner" class="alert paid" style="display:block">Loading…</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px">
         <button class="btn" onclick="startPayment()">💳 Pay ₹100 / week (VIP)</button>
+        <a class="btn ghost" id="cfFormBtn" href="https://payments.cashfree.com/forms/REALWEALTH" target="_blank" rel="noopener">Pay via Cashfree form</a>
         <button class="btn ghost" onclick="goTab('donate')">❤️ Donate</button>
       </div>
-      <p class="kv" style="margin-top:8px">Payment ke liye internet chahiye; payment hone ke baad VIP pass
-        <b>apne aap activate</b> ho jata hai aur phir app <b>offline bhi</b> chalega VIP week bhar.</p>
+      <p class="kv" style="margin-top:8px">Payment hone ke baad VIP <b>apne aap activate</b> ho jata hai, phir app
+        <b>offline bhi</b> chalta hai poora week.</p>
+
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--brand)">Payment ho gaya par VIP nahi khula? (Manual sync)</summary>
+        <div style="margin-top:8px">
+          <p class="kv">Agar auto-sync fail ho to: (1) WhatsApp group me <b>payment screenshot</b> bhejein,
+            (2) niche apna <b>UTR / reference number</b> daal ke submit karein, (3) admin aapko ek <b>VIP code</b>
+            dega — wo yahan daal ke VIP activate karein.</p>
+          <div style="margin-top:8px"><a class="btn sm" id="waBtn" href="#" target="_blank" rel="noopener">💬 WhatsApp group</a></div>
+          <div class="grid cols2" style="margin-top:8px">
+            <input type="text" id="utrInput" placeholder="UTR / reference no.">
+            <button class="btn sm" onclick="submitUtr()">Submit UTR</button>
+          </div>
+          <div class="grid cols2" style="margin-top:8px">
+            <input type="text" id="vipCodeInput" placeholder="VIP code (admin se)">
+            <button class="btn sm" onclick="redeemVip()">Activate VIP code</button>
+          </div>
+        </div>
+      </details>
+      <div id="adSlotHome" style="margin-top:10px"></div>
     </div>
 
     <div class="card">
@@ -511,16 +532,26 @@
         <div id="studioPosts"></div>
         <h3>Custom API / RSS feed (auto-populate)</h3>
         <input type="text" id="cmsFeed" placeholder="https://… RSS or JSON API (e.g. PubMed RSS, a YouTube channel RSS)">
+        <h3>Ad code &amp; links</h3>
+        <textarea id="cmsAd" rows="2" placeholder="Ad code — paste AdSense/ad HTML here (shows as a banner)" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px;margin-bottom:6px"></textarea>
+        <div class="grid cols2">
+          <input type="text" id="cmsWa" placeholder="WhatsApp group invite link">
+          <input type="text" id="cmsCf" placeholder="Cashfree payment form URL (optional)">
+        </div>
         <h3>Custom HTML / CSS / JS (injected on Research tab)</h3>
         <textarea id="cmsHtml" rows="3" placeholder="&lt;div&gt;Custom HTML…&lt;/div&gt;" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px;margin-bottom:6px"></textarea>
         <textarea id="cmsCss" rows="2" placeholder="/* Custom CSS */" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px;margin-bottom:6px"></textarea>
         <textarea id="cmsJs" rows="2" placeholder="// Custom JS (runs on Research tab)" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1424;color:var(--ink);font-family:ui-monospace,monospace;font-size:13px"></textarea>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-          <button class="btn" onclick="saveSettingsCms()">💾 Save feed &amp; custom code</button>
+          <button class="btn" onclick="saveSettingsCms()">💾 Save feed, ads &amp; custom code</button>
           <button class="btn ghost" onclick="studioLogout()">Logout editor</button>
         </div>
         <p class="cite" style="margin-top:8px">Raw HTML/CSS/JS admin-trusted hai (aapki apni site). Server-side
-          languages (PHP/Python) run nahi honge — code snippet ki tarah dikhenge; browser JS chalega.</p>
+          languages (PHP/Python) run nahi honge — code snippet ki tarah dikhenge; browser JS chalega.
+          Note: <b>AdMob</b> sirf native Android app ke liye hai; web ke liye <b>AdSense</b> / ad HTML use karein.</p>
+
+        <h3>📊 Analytics &amp; Visitors (admin only)</h3>
+        <div id="adminDash"><button class="btn sm ghost" onclick="loadAdminDash()">Load analytics &amp; visitors</button></div>
       </div>
     </div>
   </section>
@@ -541,6 +572,58 @@
       <button class="btn block" onclick="logMeal()" data-i18n="saveBtn">Save Entry</button>
       <h3>History</h3>
       <ul class="log" id="mealLog"></ul>
+    </div>
+  </section>
+
+  <!-- ================= LEGAL & PRIVACY ================= -->
+  <section class="tabpane hide" data-pane="legal">
+    <div class="card">
+      <h2 data-i18n="legalTitle">Legal &amp; Privacy</h2>
+      <p class="sub">Operator: <b>CoserveU powered by studymadease</b> · Founder: Adv. Lakhi Lohia (non-executive
+        advisory). Contact: <b>advlakhilohia@gmail.com</b> · Payments via <b>Cashfree Payments</b>.</p>
+
+      <h3>Privacy Policy (DPDP Act, 2023)</h3>
+      <p class="sub" style="line-height:1.7">
+        • <b>What we collect:</b> only with your consent — your name, email, mobile and city/address (to identify
+        you and for care/audit), login time, and anonymous page-view counts. Payment is processed by Cashfree;
+        we do not store your card/UPI credentials.<br>
+        • <b>Why:</b> to provide the service, activate your VIP pass, and for the practitioner's records.<br>
+        • <b>Legal basis:</b> your consent (tick box at login). You may decline — the app still works on this device.<br>
+        • <b>Storage:</b> on your device (localStorage) and, if you consent and are online, in the operator's
+        private database (Supabase) / Google Sheet. Kept only as long as needed for care and legal/accounting duty.<br>
+        • <b>Sharing:</b> we do <b>not</b> sell or rent your data. Shared only with the payment processor
+        (Cashfree) as needed to take payment, and as required by law.<br>
+        • <b>Your rights (DPDP):</b> access, correction, and erasure of your data, and withdrawal of consent —
+        email <b>advlakhilohia@gmail.com</b> and we will act within a reasonable time.<br>
+        • <b>Security:</b> HTTPS in transit; admin data behind server-verified login; collect only what we need.<br>
+        • <b>Children:</b> not intended for children; a guardian must consent for a minor.<br>
+        • <b>Grievance Officer:</b> Adv. Lakhi Lohia — advlakhilohia@gmail.com.
+      </p>
+
+      <h3>Refund &amp; Cancellation Policy</h3>
+      <p class="sub" style="line-height:1.7">
+        • The <b>VIP pass is ₹100 for 7 days</b>, activated right after a successful payment.<br>
+        • Because access is a <b>digital service granted immediately</b>, a used VIP week is generally
+        non-refundable.<br>
+        • <b>Wrong/duplicate/failed charge:</b> if money was deducted but VIP did not activate, or you were charged
+        twice, email <b>advlakhilohia@gmail.com</b> or message the WhatsApp group with your <b>UTR / reference
+        number</b> within 7 days — verified cases are refunded to the original method (normally 5–7 working days)
+        or the week is activated manually.<br>
+        • No charge is required to use the 10-day free trial or the emergency/educational content.
+      </p>
+
+      <h3>Terms of Use</h3>
+      <p class="sub" style="line-height:1.7">
+        • This app is for <b>education and wellness support only</b> — it is <b>not</b> a medical device, diagnosis
+        or prescription, and must not replace a qualified doctor. Not for emergencies (call 108/112).<br>
+        • Herbs/therapies can interact with medicines; use only after consulting a professional.<br>
+        • By paying/using you accept these terms and the privacy &amp; refund policies above.<br>
+        • Jurisdiction: courts of Assam, India.
+      </p>
+
+      <h3>Medical Disclaimer</h3>
+      <p class="sub">No doctor–patient relationship is created. Information may contain errors. The operator is not
+        liable for actions taken on the basis of this app; always seek professional care.</p>
     </div>
   </section>
 
@@ -617,7 +700,7 @@ const I18N = {
     navHome:"होम", navSymptom:"लक्षण जाँच", navDiet:"आहार योजना", navHerbs:"औषधीय जड़ी-बूटियाँ",
     navTherapy:"सुजोक व एक्यूप्रेशर", navTraditions:"अथर्ववेद / मंत्र / तंत्र", navLibrary:"संदर्भ ग्रंथ", navDonate:"❤️ दान", navLog:"भोजन लॉग", navAbout:"जानकारी व सुरक्षा", navNidan:"🔎 निदान सहायक",
     libraryTitle:"संदर्भ ग्रंथालय (ऑफ़लाइन)", donateTitle:"❤️ दान करें (केवल यदि लाभ हुआ हो)", emergTitle:"🚑 आपातकालीन लक्षण — तुरंत अस्पताल जाएं",
-    nidanTitle:"🔎 निदान सहायक (संभावित रोग)", nidanBtn:"विश्लेषण करें व संभावित रोग देखें", navResearch:"📚 रिसर्च व अपडेट्स", researchTitle:"📚 रिसर्च व अपडेट्स",
+    nidanTitle:"🔎 निदान सहायक (संभावित रोग)", nidanBtn:"विश्लेषण करें व संभावित रोग देखें", navResearch:"📚 रिसर्च व अपडेट्स", researchTitle:"📚 रिसर्च व अपडेट्स", navLegal:"कानूनी व गोपनीयता", legalTitle:"कानूनी व गोपनीयता",
     welcomeTitle:"स्वागत है", registerTitle:"पंजीकरण / सत्र आरंभ करें", nameLbl:"पूरा नाम", emailLbl:"ईमेल", addrLbl:"शहर / पता",
     consentLbl:"मैं सहमत हूँ कि मेरा नाम, ईमेल, पता व लॉगिन समय दर्ज किया जाए और ऑनलाइन होने पर एडमिन शीट में सिंक हो।",
     startBtn:"सत्र आरंभ करें", symptomTitle:"इंटरैक्टिव लक्षण जाँच", analyzeBtn:"विश्लेषण करें व योजना बनाएं",
@@ -629,7 +712,7 @@ const I18N = {
     navHome:"Home", navSymptom:"Lakshan Check", navDiet:"Diet Plan", navHerbs:"Herbal Jadi-Booti",
     navTherapy:"Sujok & Acupressure", navTraditions:"Atharvaved / Mantra / Tantra", navLibrary:"Reference Granth", navDonate:"❤️ Donate", navLog:"Meal Log", navAbout:"Info & Safety", navNidan:"🔎 Nidan Sahayak",
     libraryTitle:"Reference Library (offline)", donateTitle:"❤️ Donate (only if it helped)", emergTitle:"🚑 Emergency signs — turant hospital jaayein",
-    nidanTitle:"🔎 Nidan Sahayak (sambhavit rog)", nidanBtn:"Analyze karein & sambhavit rog dekhein", navResearch:"📚 Research & Updates", researchTitle:"📚 Research & Updates",
+    nidanTitle:"🔎 Nidan Sahayak (sambhavit rog)", nidanBtn:"Analyze karein & sambhavit rog dekhein", navResearch:"📚 Research & Updates", researchTitle:"📚 Research & Updates", navLegal:"Legal & Privacy", legalTitle:"Legal & Privacy",
     welcomeTitle:"Swagat hai", registerTitle:"Register / Session shuru karein", nameLbl:"Pura naam", emailLbl:"Email", addrLbl:"Sheher / Pata",
     consentLbl:"Main sehmat hoon ki mera naam, email, pata aur login time record ho aur online hone par admin sheet me sync ho.",
     startBtn:"Session Shuru Karein", symptomTitle:"Interactive Lakshan Check", analyzeBtn:"Analyze karein & plan banayein",
@@ -1034,7 +1117,7 @@ document.getElementById('loginForm').addEventListener('submit', (e)=>{
   const prevPaid = currentUser && currentUser.email===email ? !!currentUser.paid : false;
   currentUser={ name, email, address:addr, phone, loginTime:now(), consent, paid:prevPaid };
   localStorage.setItem(LS.user, JSON.stringify(currentUser));
-  if(consent) queueAudit(currentUser);
+  if(consent){ queueAudit(currentUser); cmsLogVisitor(currentUser); }
   renderRole(); renderAccess(); refreshGated(); renderPending();
   toast("✅ Logged in. "+accessState().msg);
 });
@@ -1620,6 +1703,7 @@ function renderPostBody(p){
 function renderResearch(data){
   const out=document.getElementById('researchOut'); const cust=document.getElementById('researchCustom');
   const s=data.settings||{};
+  applyGlobalSettings(s);
   // custom CSS/HTML/JS (admin-trusted, contained to this tab)
   let ch="";
   if(s.customCss) ch+=`<style>${s.customCss}</style>`;
@@ -1685,6 +1769,7 @@ async function loadStudio(){
     const posts=(await pr.json()).posts||[]; const s=(await sr.json()).settings||{};
     document.getElementById('cmsFeed').value=s.feedUrl||""; document.getElementById('cmsHtml').value=s.customHtml||"";
     document.getElementById('cmsCss').value=s.customCss||""; document.getElementById('cmsJs').value=s.customJs||"";
+    document.getElementById('cmsAd').value=s.adCode||""; document.getElementById('cmsWa').value=s.whatsappLink||""; document.getElementById('cmsCf').value=s.cashfreeForm||"";
     document.getElementById('studioPosts').innerHTML = posts.length? posts.map(p=>`<div class="studiopost">
       <span>${esc(p.title||'(untitled)')} ${p.published?'':'<span class="pill">draft</span>'}</span>
       <span class="ops"><button class="btn sm ghost" onclick='editPost(${JSON.stringify(JSON.stringify(p))})'>Edit</button>
@@ -1713,9 +1798,64 @@ async function deletePost(id){
 }
 async function saveSettingsCms(){
   const settings={ feedUrl:document.getElementById('cmsFeed').value.trim(), customHtml:document.getElementById('cmsHtml').value,
-    customCss:document.getElementById('cmsCss').value, customJs:document.getElementById('cmsJs').value };
+    customCss:document.getElementById('cmsCss').value, customJs:document.getElementById('cmsJs').value,
+    adCode:document.getElementById('cmsAd').value, whatsappLink:document.getElementById('cmsWa').value.trim(), cashfreeForm:document.getElementById('cmsCf').value.trim() };
   try{ const r=await fetch(CMS+'?action=save_settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cmsToken(),settings})});
-    if((await r.json()).ok){ toast('✅ Feed & custom code saved'); loadResearch(true); } else toast('Save fail'); }catch(e){ toast('Backend off'); }
+    if((await r.json()).ok){ toast('✅ Feed, ads & custom code saved'); loadResearch(true); } else toast('Save fail'); }catch(e){ toast('Backend off'); }
+}
+/* ---- ads, payment links, manual payment, analytics, visitor logging ---- */
+function applyGlobalSettings(s){
+  window._cmsSettings=s||{};
+  // ad slot (admin-trusted HTML)
+  const ad=document.getElementById('adSlotHome');
+  if(ad){ ad.innerHTML = s.adCode ? ('<div class="panel" style="text-align:center"><div class="kv" style="margin-bottom:4px">Advertisement</div>'+s.adCode+'</div>') : ''; }
+  // WhatsApp + Cashfree form links
+  const wa=document.getElementById('waBtn'); if(wa){ if(s.whatsappLink){ wa.href=s.whatsappLink; wa.style.display=''; } else wa.style.display='none'; }
+  const cf=document.getElementById('cfFormBtn'); if(cf && s.cashfreeForm){ cf.href=s.cashfreeForm; }
+}
+async function cmsHit(){ if(!navigator.onLine) return; try{ await fetch(CMS+'?action=hit',{method:'POST'}); }catch(e){} }
+async function cmsLogVisitor(u){
+  if(!u || !u.consent || !navigator.onLine) return; // DPDP: only with consent
+  try{ await fetch(CMS+'?action=log_visitor',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({visitor:{name:u.name,phone:u.phone,address:u.address,email:u.email}})}); }catch(e){}
+}
+async function submitUtr(){
+  const utr=(document.getElementById('utrInput').value||'').trim();
+  if(!/^[A-Za-z0-9]{6,30}$/.test(utr)){ toast('Sahi UTR / reference number daalein'); return; }
+  if(!navigator.onLine){ toast('Internet chahiye'); return; }
+  const u=currentUser||{};
+  try{ const r=await fetch(CMS+'?action=claim_payment',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({claim:{name:u.name||'',phone:u.phone||'',utr}})});
+    if((await r.json()).ok){ toast('✅ UTR submit ho gaya. Admin verify karke VIP code dega.'); document.getElementById('utrInput').value=''; }
+    else toast('Submit fail'); }catch(e){ toast('Backend off — WhatsApp par screenshot bhejein.'); }
+}
+async function redeemVip(){
+  const code=(document.getElementById('vipCodeInput').value||'').trim();
+  if(!code){ toast('VIP code daalein'); return; }
+  if(!navigator.onLine){ toast('Internet chahiye'); return; }
+  try{ const r=await fetch(CMS+'?action=redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const d=await r.json().catch(()=>({}));
+    if(d.ok){ localStorage.setItem(LS.vip, String(Date.now()+(d.vip_days||7)*DAY)); toast('✅ VIP code sahi! '+(d.vip_days||7)+' din active.'); renderAccess(); refreshGated(); }
+    else toast('Galat/expired VIP code.'); }catch(e){ toast('Backend off'); }
+}
+async function loadAdminDash(){
+  const el=document.getElementById('adminDash'); el.innerHTML='Loading…';
+  try{
+    const r=await fetch(CMS+'?action=visitors&token='+encodeURIComponent(cmsToken()));
+    const d=await r.json().catch(()=>({}));
+    if(d.error){ el.innerHTML='<p class="empty">'+esc(d.error)+'</p>'; return; }
+    const a=d.analytics||{}; const today=new Date().toISOString().slice(0,10); const todayN=(a.days&&a.days[today])||0;
+    let html=`<div class="rgrid" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="panel" style="text-align:center"><div class="dxname">${a.total||0}</div><div class="kv">Total views</div></div>
+      <div class="panel" style="text-align:center"><div class="dxname">${todayN}</div><div class="kv">Views today</div></div>
+      <div class="panel" style="text-align:center"><div class="dxname">${a.logins||0}</div><div class="kv">Logins</div></div></div>`;
+    html+=`<h3>Payment claims (UTR)</h3>`;
+    html+= (d.claims&&d.claims.length)? d.claims.map(c=>`<div class="studiopost"><span><b>${esc(c.utr)}</b> · ${esc(c.name||'')} ${esc(c.phone||'')}</span><span class="kv">${esc(new Date(c.ts).toLocaleString())}</span></div>`).join("") : "<p class='empty'>Koi claim nahi.</p>";
+    html+=`<h3>Visitors (name · phone · address)</h3>`;
+    html+= (d.visitors&&d.visitors.length)? d.visitors.map(v=>`<div class="studiopost"><span>${esc(v.name||'')} · ${esc(v.phone||'')} · ${esc(v.address||'')}</span><span class="kv">${esc(new Date(v.ts).toLocaleDateString())}</span></div>`).join("") : "<p class='empty'>Koi visitor record nahi.</p>";
+    html+=`<p class="cite">Ye PII sirf admin ko dikhta hai (server-login). DPDP ke tahat sirf consent wale users log hote hain.</p>`;
+    el.innerHTML=html;
+  }catch(e){ el.innerHTML='<p class="empty">Backend off / login expired.</p>'; }
 }
 
 /* ============================================================
@@ -1738,6 +1878,7 @@ const savedLang=localStorage.getItem(LS.lang)||"en";
 document.getElementById('langSel').value=savedLang; applyLang(savedLang);
 updateStatus();
 handlePaymentReturn(); // if returning from Cashfree, verify & activate VIP
+cmsHit(); // count a page view (anonymous)
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js').catch(()=>{}));

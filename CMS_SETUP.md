@@ -43,3 +43,20 @@ Site settings → Environment variables (leave "Contains secret values" unticked
 
 ## Security tests already done (mock events)
 Wrong password rejected; forged token rejected on save/delete; drafts hidden from the public; published filter; login rate-limit; RSS + JSON feed parsing.
+
+## New in this version
+- **Visitor tracker + analytics:** page-view counter and consented visitor logins
+  (name/phone/address) go to the DB; the admin sees totals, today's views, logins,
+  recent visitors and payment claims under **Admin Studio → Analytics & Visitors**.
+  Visitor PII is admin-only (server login) and only stored with consent (DPDP).
+- **Ad slot:** Admin Studio → "Ad code" — paste AdSense/ad HTML; it shows as a
+  banner. (AdMob is Android-app only; for the web use AdSense/ad HTML.)
+- **Manual payment sync:** if Cashfree auto-sync fails, the user can (1) message the
+  **WhatsApp group** (set the invite link in Admin Studio), (2) **Submit UTR** (stored
+  for the admin to verify), and (3) redeem a **VIP code** you share after verifying.
+  Set the weekly code in Netlify env `VIP_CODE` (e.g. `VIP-7788`); change it each week.
+- **Legal & Privacy tab:** Privacy Policy (DPDP Act 2023), Refund & Cancellation,
+  Terms of Use, Medical Disclaimer, Grievance Officer — required for Cashfree go-live.
+
+## Extra Netlify env var
+- `VIP_CODE` = the weekly VIP code you share on WhatsApp after verifying a UTR.

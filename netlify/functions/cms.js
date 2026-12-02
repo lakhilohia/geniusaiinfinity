@@ -59,6 +59,15 @@ function sign(payload) {
   const mac = crypto.createHmac('sha256', secret).update(body).digest('base64url');
   return body + '.' + mac;
 }
+async function bump(field) {
+  const a = (await dbList('analytics')).find(x => x && x.id === 'main') || { id: 'main', total: 0, logins: 0, days: {} };
+  const day = new Date().toISOString().slice(0, 10);
+  a.days = a.days || {};
+  if (field === 'view') { a.total = (a.total || 0) + 1; a.days[day] = (a.days[day] || 0) + 1; }
+  if (field === 'login') { a.logins = (a.logins || 0) + 1; }
+  await dbPut('analytics', 'main', a);
+  return a;
+}
 function verify(token) {
   if (!token || token.indexOf('.') < 0) return false;
   const secret = process.env.CMS_SECRET || 'change-me';
@@ -141,7 +150,7 @@ exports.handler = async (event) => {
     }
     if (action === 'settings') {
       const s = (await dbList('setting')).find(x => x && x.id === 'main') || {};
-      return resp(200, { settings: { feedUrl: s.feedUrl || '', customHtml: s.customHtml || '', customCss: s.customCss || '', customJs: s.customJs || '' } });
+      return resp(200, { settings: { feedUrl: s.feedUrl || '', customHtml: s.customHtml || '', customCss: s.customCss || '', customJs: s.customJs || '', adCode: s.adCode || '', whatsappLink: s.whatsappLink || '', cashfreeForm: s.cashfreeForm || '' } });
     }
     if (action === 'save_settings') {
       if (!authed()) return resp(401, { error: 'Login required' });
@@ -156,6 +165,41 @@ exports.handler = async (event) => {
       const r = await fetch(url, { headers: { 'User-Agent': 'CoserveU-Feed/1.0' } });
       const txt = await r.text();
       return resp(200, { items: parseFeed(txt) });
+    }
+    if (action === 'hit') {                       // count a page view (no PII)
+      await bump('view'); return resp(200, { ok: true });
+    }
+    if (action === 'log_visitor') {               // consented visitor login (PII) — admin-only to read
+      const v = body.visitor || {};
+      if (!v.name && !v.phone) return resp(200, { ok: false });
+      const id = 'v' + Date.now() + Math.random().toString(36).slice(2, 6);
+      await dbPut('visitor', id, { id, name: String(v.name || '').slice(0, 80), phone: String(v.phone || '').slice(0, 20), address: String(v.address || '').slice(0, 120), email: String(v.email || '').slice(0, 120), ts: Date.now() });
+      await bump('login');
+      return resp(200, { ok: true });
+    }
+    if (action === 'claim_payment') {             // manual UTR claim when auto-sync fails
+      const c = body.claim || {};
+      if (!/^[A-Za-z0-9]{6,30}$/.test(String(c.utr || ''))) return resp(400, { error: 'Enter a valid UTR / reference number' });
+      const id = 'c' + Date.now() + Math.random().toString(36).slice(2, 6);
+      await dbPut('payment_claim', id, { id, name: String(c.name || '').slice(0, 80), phone: String(c.phone || '').slice(0, 20), utr: String(c.utr).slice(0, 30), amount: 100, status: 'pending', ts: Date.now() });
+      return resp(200, { ok: true });
+    }
+    if (action === 'redeem') {                    // user redeems a VIP code the admin shared on WhatsApp
+      const ip = (event.headers['x-forwarded-for'] || 'x').split(',')[0];
+      const now = Date.now(); rate[ip] = (rate[ip] || []).filter(t => now - t < 60000);
+      if (rate[ip].length >= 10) return resp(429, { ok: false, error: 'Too many tries, wait a minute' });
+      rate[ip].push(now);
+      const code = String(body.code || ''); const real = process.env.VIP_CODE || '';
+      let ok = false;
+      if (real && code.length === real.length) { try { ok = crypto.timingSafeEqual(Buffer.from(code), Buffer.from(real)); } catch (e) {} }
+      return resp(200, { ok, vip_days: 7 });
+    }
+    if (action === 'visitors') {                  // admin dashboard: analytics + visitors + claims
+      if (!authed()) return resp(401, { error: 'Login required' });
+      const visitors = (await dbList('visitor')).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 300);
+      const claims = (await dbList('payment_claim')).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 200);
+      const analytics = (await dbList('analytics')).find(x => x && x.id === 'main') || { total: 0, logins: 0, days: {} };
+      return resp(200, { visitors, claims, analytics });
     }
     return resp(400, { error: 'Unknown action' });
   } catch (e) {
