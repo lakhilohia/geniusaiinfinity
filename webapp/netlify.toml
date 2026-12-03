@@ -1,0 +1,28 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# Friendly API paths → functions
+[[redirects]]
+  from = "/api/ai-proxy"
+  to = "/.netlify/functions/ai-proxy"
+  status = 200
+[[redirects]]
+  from = "/api/pay-verify"
+  to = "/.netlify/functions/pay-verify"
+  status = 200
+[[redirects]]
+  from = "/api/cashfree/webhook"
+  to = "/.netlify/functions/hermes-webhook"
+  status = 200
+
+# PWA / static headers
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

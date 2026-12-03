@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1116" />
+<meta name="description" content="GeniusAI Infinity — offline-first studio with AI provider endpoints, Cashfree pass gate, admin CMS and multi-language UI." />
+<title>GeniusAI Infinity</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<!-- Everything (CSS + JS) is inlined. No CDN, so the app runs fully offline. -->
+<style>
+  :root{
+    --accent:#3ba776; --accent-ink:#04130c;
+    --bg:#0e1116; --panel:#161b22; --panel-2:#1d242e; --panel-3:#232c38;
+    --border:#2b333f; --text:#e8edf4; --muted:#8a94a3; --danger:#e5484d;
+    --warn:#d9a41a; --ok:#3ba776; --radius:12px;
+    --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased; padding-bottom:env(safe-area-inset-bottom);
+  }
+  a{color:var(--accent)}
+  kbd{background:var(--panel-3);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:11px;font-family:ui-monospace,monospace;color:var(--muted)}
+  button{font:inherit}
+  .btn{background:var(--panel-3);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:9px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  .btn.ghost{background:transparent}
+  .btn.danger{border-color:var(--danger);color:var(--danger)}
+  .btn.sm{padding:5px 10px;font-size:13px;border-radius:7px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  input,select,textarea{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;width:100%;font:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  label.field{display:block;margin:10px 0}
+  label.field > span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+  .muted{color:var(--muted)} .small{font-size:12.5px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;border:1px solid var(--border);background:var(--panel-2)}
+  .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.warn{color:var(--warn);border-color:var(--warn)} .pill.bad{color:var(--danger);border-color:var(--danger)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 10px}
+
+  /* ── App shell ─────────────────────────────────────────── */
+  header.top{position:sticky;top:0;z-index:40;background:rgba(14,17,22,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .top-in{display:flex;align-items:center;gap:12px;padding:10px 16px;max-width:1180px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+  .brand .mark{width:34px;height:34px;display:grid;place-items:center;background:var(--panel-3);border-radius:9px;color:var(--accent);font-size:20px}
+  .brand small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+  .top-spacer{flex:1}
+  .trial-chip{font-variant-numeric:tabular-nums}
+  nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:6px 16px;max-width:1180px;margin:0 auto;border-bottom:1px solid var(--border)}
+  nav.tabs button{white-space:nowrap;background:transparent;border:none;color:var(--muted);padding:8px 13px;border-radius:8px;cursor:pointer}
+  nav.tabs button:hover{background:var(--panel-2);color:var(--text)}
+  nav.tabs button.active{background:var(--accent);color:var(--accent-ink);font-weight:600}
+  nav.tabs button.adminonly{border:1px dashed var(--border)}
+  .backbar{max-width:1180px;margin:0 auto;padding:8px 16px;display:none;gap:10px;align-items:center}
+  .backbar.show{display:flex}
+  main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+  .pane{display:none;animation:fade .2s ease}
+  .pane.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .hero{background:linear-gradient(135deg,var(--panel-2),var(--panel));border:1px solid var(--border);border-radius:16px;padding:28px 24px;margin-bottom:18px}
+  .hero h1{margin:0 0 8px;font-size:28px}
+  .hero p{margin:0;color:var(--muted);max-width:620px}
+
+  table.tbl{width:100%;border-collapse:collapse}
+  table.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);padding:8px;border-bottom:1px solid var(--border)}
+  table.tbl td{padding:8px;border-bottom:1px solid rgba(43,51,63,.5);vertical-align:top}
+
+  /* ── Modal ─────────────────────────────────────────────── */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;max-width:460px;width:100%;box-shadow:var(--shadow);max-height:90vh;overflow:auto}
+  .modal .mhead{padding:16px 18px;border-bottom:1px solid var(--border);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .modal .mbody{padding:18px}
+  .modal .mfoot{padding:14px 18px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+  .toast-wrap{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:var(--panel-3);border:1px solid var(--border);border-radius:10px;padding:10px 16px;box-shadow:var(--shadow);animation:fade .2s}
+  .toast.ok{border-color:var(--ok)} .toast.bad{border-color:var(--danger)} .toast.warn{border-color:var(--warn)}
+  .adslot{border:1px dashed var(--border);border-radius:10px;padding:10px;margin:12px 0;text-align:center;color:var(--muted);font-size:12px}
+  .countdown{font-size:13px}
+  .lock-ov{text-align:center;padding:30px 16px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(43,51,63,.4)}
+  .code{font-family:ui-monospace,monospace;font-size:12.5px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word}
+  .tag{font-size:11px;color:var(--muted)}
+  .switch{position:relative;display:inline-block;width:44px;height:24px}
+  .switch input{display:none}
+  .switch .sl{position:absolute;inset:0;background:var(--panel-3);border:1px solid var(--border);border-radius:999px;transition:.2s;cursor:pointer}
+  .switch .sl:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:2px;background:var(--muted);border-radius:50%;transition:.2s}
+  .switch input:checked + .sl{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked + .sl:before{transform:translateX(20px);background:var(--accent-ink)}
+</style>
+</head>
+<body>
+<!-- ╔══════════════════════════ HEADER ══════════════════════════╗ -->
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span class="mark">∞</span><span>GeniusAI Infinity<small data-i18n="tagline">Offline Studio · AI · Pass</small></span></div>
+    <div class="top-spacer"></div>
+    <span class="pill trial-chip" id="statusChip">—</span>
+    <select id="langSel" style="width:auto" title="Language"></select>
+    <button class="btn sm ghost" id="loginBtn" data-i18n="login">Login</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="backbar" id="backbar">
+    <button class="btn sm ghost" id="backBtn">← <span data-i18n="back">Back</span></button>
+    <span class="muted small" id="crumb"></span>
+  </div>
+</header>
+
+<main>
+  <!-- ═══════════ HOME ═══════════ -->
+  <section class="pane" id="pane-home">
+    <div class="hero">
+      <h1 id="heroHeadline">Welcome to GeniusAI Infinity</h1>
+      <p id="heroSub" data-i18n="heroSub">One studio: configurable AI provider endpoints, a Cashfree day-pass gate with zero-click unlock, an admin CMS, and full offline support.</p>
+    </div>
+    <div class="adslot" id="homeAd" style="display:none"></div>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i18n="yourAccess">Your Access</h3>
+        <div id="accessBox"></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="getPass">Get a Day Pass</h3>
+        <p class="small muted" data-i18n="passExplain">₹1 unlocks 1 day, ₹9 unlocks 9 days — one rupee per day. Pay via Cashfree; the app auto-detects success and unlocks with zero clicks.</p>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="payBtn" data-i18n="payCashfree">Pay via Cashfree</button>
+          <button class="btn ghost" id="utrBtn" data-i18n="haveUtr">Already paid? Enter UTR</button>
+        </div>
+        <p class="small muted" style="margin-top:10px" id="waLine" style="display:none"></p>
+      </div>
+    </div>
+    <div class="card" id="contentCard">
+      <h3 data-i18n="studioContent">Studio Content</h3>
+      <div id="gatedContent"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ RESEARCH / UPDATES ═══════════ -->
+  <section class="pane" id="pane-research">
+    <h2 data-i18n="research">Research & Updates</h2>
+    <div class="adslot" id="resAd" style="display:none"></div>
+    <div id="feedBox"></div>
+    <div id="postList"></div>
+    <div id="customRender"></div>
+  </section>
+
+  <!-- ═══════════ PROVIDERS (admin) ═══════════ -->
+  <section class="pane" id="pane-providers">
+    <h2 data-i18n="providers">Providers & Custom Endpoints (MCP)</h2>
+    <p class="small muted" data-i18n="providersNote">Manage built-in and custom AI endpoints. API keys never live in the browser — endpoints reference server secret names (e.g. ${OMNIROUTER_API_KEY}) resolved by the serverless proxy.</p>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0" data-i18n="endpoints">Endpoints</h3>
+        <button class="btn sm primary" id="addProvBtn">+ <span data-i18n="addEndpoint">Add endpoint</span></button>
+      </div>
+      <div id="provList" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="mcpBridge">OmniRouter MCP Drop-In Bridge</h3>
+      <label class="field"><span>MCP HTTP endpoint URL</span><input id="mcpUrl" placeholder="https://your-omnirouter.example.com/mcp" /></label>
+      <div class="row">
+        <button class="btn sm" id="mcpDiscover" data-i18n="discoverMcp">Discover MCP tools</button>
+        <button class="btn sm ghost" id="mcpCopy" data-i18n="copyConfig">Copy drop-in JSON</button>
+      </div>
+      <div id="mcpOut" class="small muted" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="aiGen">Live AI Generator</h3>
+      <p class="small muted">Active: <span id="activeProvLabel" class="pill">—</span></p>
+      <label class="field"><span>Prompt</span><textarea id="aiPrompt" rows="3" placeholder="Write a tactical plan / blog intro / anything…"></textarea></label>
+      <button class="btn primary" id="aiRun" data-i18n="generate">Generate</button>
+      <div id="aiOut" class="code" style="margin-top:10px;display:none"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ ADMIN STUDIO ═══════════ -->
+  <section class="pane" id="pane-admin">
+    <h2 data-i18n="adminStudio">Admin Studio</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i18n="writePost">Write Post (HTML/CSS/JS/Markdown/Code)</h3>
+        <label class="field"><span>Title</span><input id="pTitle" /></label>
+        <div class="grid2">
+          <label class="field"><span>Type</span>
+            <select id="pType"><option>html</option><option>markdown</option><option>code</option><option>css</option><option>js</option></select>
+          </label>
+          <label class="field"><span>Status</span>
+            <select id="pStatus"><option>published</option><option>draft</option></select>
+          </label>
+        </div>
+        <label class="field"><span>Media URL (image or YouTube)</span><input id="pMedia" placeholder="https://youtu.be/… or https://…jpg" /></label>
+        <label class="field"><span>Body</span><textarea id="pBody" rows="6"></textarea></label>
+        <div class="row"><button class="btn primary" id="pSave" data-i18n="publish">Publish / Save</button><span class="muted small" id="pEditId"></span></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="settings">Site Settings</h3>
+        <label class="field"><span>Hero headline</span><input id="sHero" /></label>
+        <label class="field"><span>Accent color</span><input id="sAccent" type="color" style="width:60px;padding:3px;height:38px" /></label>
+        <div class="row" style="margin:6px 0"><label class="switch"><input type="checkbox" id="sAds"><span class="sl"></span></label><span class="small" data-i18n="showAds">Show banner ads live</span></div>
+        <label class="field"><span>Ad slot HTML (AdMob/AdSense)</span><textarea id="sAdCode" rows="2"></textarea></label>
+        <label class="field"><span>Cashfree payment form URL</span><input id="sCashfree" placeholder="https://payments.cashfree.com/forms/…" /></label>
+        <label class="field"><span>WhatsApp support link</span><input id="sWhatsapp" placeholder="https://wa.me/91…" /></label>
+        <label class="field"><span>API feed URL (RSS or JSON)</span><input id="sFeed" placeholder="https://…/feed" /></label>
+        <div class="row" style="margin:6px 0"><label class="switch"><input type="checkbox" id="sAutoHermes"><span class="sl"></span></label><span class="small">Auto-Sync via Hermes endpoint (poll)</span></div>
+        <label class="field"><span>Hermes status endpoint</span><input id="sHermes" placeholder="https://…/status?order=" /></label>
+        <div class="row" style="margin:6px 0"><label class="switch"><input type="checkbox" id="sAutoReturn"><span class="sl"></span></label><span class="small">Auto-approve return-URL params</span></div>
+        <div class="row"><button class="btn primary" id="sSave" data-i18n="saveSettings">Save settings</button><button class="btn ghost" id="simHermes">Simulate Hermes webhook push</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="dashboard">Analytics & Visitors</h3>
+      <div class="row" id="statCards"></div>
+      <h4 class="muted small" style="margin:14px 0 6px" data-i18n="visitors">VISITORS</h4>
+      <div id="visitorTbl"></div>
+      <h4 class="muted small" style="margin:14px 0 6px" data-i18n="claims">PAYMENT CLAIMS (UTR)</h4>
+      <div id="claimTbl"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="posts">Posts</h3>
+      <div id="adminPostList"></div>
+    </div>
+    <div class="card">
+      <h3>Google AI Studio short prompt</h3>
+      <div class="code" id="aiStudioPrompt"></div>
+      <button class="btn sm ghost" style="margin-top:8px" id="copyPrompt">Copy prompt</button>
+    </div>
+  </section>
+
+  <!-- ═══════════ LEGAL ═══════════ -->
+  <section class="pane" id="pane-legal">
+    <h2 data-i18n="legal">Legal & Privacy</h2>
+    <div id="legalBox"></div>
+  </section>
+</main>
+
+<!-- ╔══════════════════════ MODALS ══════════════════════╗ -->
+<div class="modal-bg" id="loginModal">
+  <div class="modal">
+    <div class="mhead"><span data-i18n="login">Login</span><button class="btn sm ghost" data-close>✕</button></div>
+    <div class="mbody">
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn sm active" id="tabVisitor" data-i18n="visitorLogin">Visitor</button>
+        <button class="btn sm ghost" id="tabAdmin" data-i18n="adminLogin">Admin</button>
+      </div>
+      <div id="visitorForm">
+        <label class="field"><span data-i18n="name">Name</span><input id="vName" /></label>
+        <label class="field"><span data-i18n="phone">Phone</span><input id="vPhone" inputmode="numeric" placeholder="10-digit mobile" /></label>
+        <label class="field"><span data-i18n="address">Address (optional)</span><input id="vAddr" /></label>
+        <label class="row small" style="align-items:flex-start;gap:8px"><input type="checkbox" id="vConsent" style="width:auto;margin-top:3px" /><span data-i18n="consent">I consent to GeniusAI Infinity storing my name, phone and address for login & support, per the Privacy Policy (DPDP Act, 2023).</span></label>
+      </div>
+      <div id="adminForm" style="display:none">
+        <label class="field"><span data-i18n="username">Username</span><input id="aUser" autocomplete="off" /></label>
+        <label class="field"><span data-i18n="password">Password</span><input id="aPass" type="password" autocomplete="off" /></label>
+        <p class="small muted" data-i18n="adminNote">Admin bypasses all trial timers and fees. (Client login is a soft gate — real admin auth needs the serverless backend.)</p>
+      </div>
+    </div>
+    <div class="mfoot"><button class="btn ghost" data-close data-i18n="back">Back</button><button class="btn primary" id="doLogin" data-i18n="login">Login</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="payModal">
+  <div class="modal">
+    <div class="mhead"><span data-i18n="cashfreePass">Cashfree ₹ Pass</span><button class="btn sm ghost" data-close>✕</button></div>
+    <div class="mbody">
+      <p class="small muted" data-i18n="choosePlan">Choose a plan. After you pay on the Cashfree form, come back — the app auto-syncs and unlocks instantly.</p>
+      <div class="row" id="planRow" style="margin:10px 0"></div>
+      <div id="payStep2" style="display:none">
+        <p class="small">Opening Cashfree… When done, return to this tab. Not auto-synced?</p>
+        <label class="field"><span data-i18n="utr">6-char Reference ID / UTR</span><input id="utrInput" maxlength="24" placeholder="e.g. 2ABCD9" /></label>
+        <div class="row">
+          <button class="btn sm primary" id="utrSubmit" data-i18n="submitUtr">Submit UTR</button>
+          <a class="btn sm ghost" id="waBtn" target="_blank" rel="noopener" data-i18n="whatsapp">WhatsApp screenshot</a>
+        </div>
+        <label class="field" style="margin-top:12px"><span data-i18n="vipCode">VIP code (optional)</span><input id="vipInput" placeholder="VIP-XXXX" /></label>
+        <button class="btn sm ghost" id="vipRedeem" data-i18n="redeem">Redeem VIP code</button>
+      </div>
+    </div>
+    <div class="mfoot"><button class="btn ghost" data-close data-i18n="back">Back</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="provModal">
+  <div class="modal">
+    <div class="mhead"><span data-i18n="endpoint">Endpoint</span><button class="btn sm ghost" data-close>✕</button></div>
+    <div class="mbody">
+      <input type="hidden" id="eId" />
+      <label class="field"><span>Name</span><input id="eName" /></label>
+      <div class="grid2">
+        <label class="field"><span>Provider ID</span><input id="eProv" placeholder="omnirouter / openai / gemini / custom" /></label>
+        <label class="field"><span>Default model</span><input id="eModel" placeholder="gpt-4o-mini / gemini-1.5-flash" /></label>
+      </div>
+      <label class="field"><span>Endpoint URL (https only)</span><input id="eUrl" placeholder="https://api.provider.com/v1" /></label>
+      <div class="grid2">
+        <label class="field"><span>API mode</span>
+          <select id="eMode">
+            <option value="auto">Auto-detect</option>
+            <option value="chat">Chat Completions</option>
+            <option value="responses">Responses API</option>
+            <option value="anthropic">Anthropic Messages</option>
+            <option value="mcp">OmniRouter MCP</option>
+          </select>
+        </label>
+        <label class="field"><span>Context (tokens)</span><input id="eCtx" placeholder="128000" /></label>
+      </div>
+      <label class="field"><span>Secret variable reference (server env name)</span><input id="eSecret" placeholder="${OMNIROUTER_API_KEY}" /></label>
+      <p class="small muted">The browser only stores the <em>name</em>. The serverless proxy injects the real key from the server environment.</p>
+    </div>
+    <div class="mfoot">
+      <button class="btn ghost" id="eTest" data-i18n="test">Test</button>
+      <button class="btn ghost" id="eDiscover" data-i18n="discover">Discover models</button>
+      <button class="btn primary" id="eSave" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+"use strict";
+/* ════════════════════════════════════════════════════════════════════
+   GeniusAI Infinity — self-contained offline PWA
+   Soft-gate payment now + serverless-later verify (see netlify/functions).
+   ════════════════════════════════════════════════════════════════════ */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const LS = {
+  get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k)) ?? d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+};
+const now = ()=>Date.now();
+const DAY = 86400000;
+const ADMIN_USER = 'LAKHILOHIA', ADMIN_PASS = 'Lohia@2026';
+const TRIAL_MS = DAY; // 24h free trial
+
+/* ── i18n ─────────────────────────────────────────────── */
+const LANGS = {en:'English',hi:'हिन्दी',hinglish:'Hinglish',as:'অসমীয়া',raj:'राजस्थानी',ur:'اردو',sa:'संस्कृतम्'};
+const I18N = {
+  en:{login:'Login',back:'Back',tagline:'Offline Studio · AI · Pass',heroSub:'One studio: configurable AI provider endpoints, a Cashfree day-pass gate with zero-click unlock, an admin CMS, and full offline support.',yourAccess:'Your Access',getPass:'Get a Day Pass',passExplain:'₹1 unlocks 1 day, ₹9 unlocks 9 days — one rupee per day. Pay via Cashfree; the app auto-detects success and unlocks with zero clicks.',payCashfree:'Pay via Cashfree',haveUtr:'Already paid? Enter UTR',studioContent:'Studio Content',research:'Research & Updates',providers:'Providers & Custom Endpoints (MCP)',adminStudio:'Admin Studio',legal:'Legal & Privacy',visitorLogin:'Visitor',adminLogin:'Admin',name:'Name',phone:'Phone',address:'Address (optional)',username:'Username',password:'Password',generate:'Generate',publish:'Publish / Save',saveSettings:'Save settings',cashfreePass:'Cashfree ₹ Pass',utr:'6-char Reference ID / UTR',submitUtr:'Submit UTR',whatsapp:'WhatsApp screenshot',vipCode:'VIP code (optional)',redeem:'Redeem VIP code',home:'Home'},
+  hi:{login:'लॉगिन',back:'वापस',heroSub:'एक स्टूडियो: कॉन्फ़िगर करने योग्य AI एंडपॉइंट, Cashfree डे-पास गेट (ज़ीरो-क्लिक अनलॉक), एडमिन CMS, और पूर्ण ऑफ़लाइन सपोर्ट।',yourAccess:'आपकी पहुँच',getPass:'डे पास लें',passExplain:'₹1 = 1 दिन, ₹9 = 9 दिन — एक रुपया प्रति दिन। Cashfree से भुगतान करें; ऐप अपने-आप सफलता पहचान कर तुरंत अनलॉक कर देगा।',payCashfree:'Cashfree से भुगतान',haveUtr:'पहले से भुगतान किया? UTR डालें',studioContent:'स्टूडियो सामग्री',research:'रिसर्च व अपडेट',providers:'प्रोवाइडर व कस्टम एंडपॉइंट',adminStudio:'एडमिन स्टूडियो',legal:'कानूनी व गोपनीयता',visitorLogin:'विज़िटर',adminLogin:'एडमिन',name:'नाम',phone:'फ़ोन',address:'पता (वैकल्पिक)',username:'यूज़रनेम',password:'पासवर्ड',generate:'जेनरेट',publish:'प्रकाशित करें',saveSettings:'सेटिंग सेव करें',cashfreePass:'Cashfree ₹ पास',home:'होम'},
+  hinglish:{login:'Login',back:'Wapas',heroSub:'Ek studio: configurable AI endpoints, Cashfree day-pass gate (zero-click unlock), admin CMS, aur pura offline support.',yourAccess:'Aapki Access',getPass:'Day Pass lein',passExplain:'₹1 = 1 din, ₹9 = 9 din — ek rupee per din. Cashfree se pay karein; app khud success detect karke turant unlock kar dega.',payCashfree:'Cashfree se Pay',haveUtr:'Pay kar diya? UTR daalein',studioContent:'Studio Content',research:'Research & Updates',providers:'Providers & Endpoints',adminStudio:'Admin Studio',legal:'Legal & Privacy',home:'Home'},
+  as:{login:'লগিন',back:'উভতি',yourAccess:'আপোনাৰ প্ৰৱেশ',getPass:'ডে পাছ লওক',payCashfree:'Cashfree ৰে পৰিশোধ',research:'গৱেষণা',legal:'আইনী আৰু গোপনীয়তা',home:'ঘৰ'},
+  raj:{login:'लॉगिन',back:'पाछो',yourAccess:'थारी पहुँच',getPass:'डे पास ल्यो',payCashfree:'Cashfree सूं भुगतान',research:'रिसर्च',legal:'कानूनी',home:'घर'},
+  ur:{login:'لاگ اِن',back:'واپس',yourAccess:'آپ کی رسائی',getPass:'ڈے پاس لیں',payCashfree:'Cashfree سے ادائیگی',research:'ریسرچ و اپڈیٹ',legal:'قانونی و پرائیویسی',home:'ہوم'},
+  sa:{login:'प्रवेशः',back:'प्रत्यागमनम्',yourAccess:'भवतः प्रवेशः',getPass:'दिनपत्रं गृह्णातु',payCashfree:'Cashfree द्वारा भुगतानम्',research:'अनुसन्धानम्',legal:'विधिकम्',home:'गृहम्'},
+};
+let LANG = LS.get('gi_lang','en');
+function t(k){ return (I18N[LANG]&&I18N[LANG][k]) || I18N.en[k] || k; }
+function applyI18n(){
+  $$('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); const v=t(k); if(v) el.textContent=v; });
+  document.documentElement.lang = (LANG==='ur')?'ur':(LANG==='hinglish'?'en':LANG);
+  document.body.style.direction = (LANG==='ur')?'rtl':'ltr';
+}
+
+/* ── Access model (trial / VIP / admin / paid) ───────────── */
+function access(){ return LS.get('gi_access', null); }
+function initAccess(){
+  let a = access();
+  if(!a){ a = { trialStart: now(), plan:'free', unlockUntil:0, role:'guest' }; LS.set('gi_access', a); }
+  return a;
+}
+function isAdmin(){ return sessionStorage.getItem('gi_admin')==='1' || access().role==='admin'; }
+function hasAccess(){
+  const a = access();
+  if(isAdmin()) return true;
+  if(a.plan==='vip') return true;
+  if(a.unlockUntil && now() < a.unlockUntil) return true;
+  return (now() - a.trialStart) < TRIAL_MS; // trial window
+}
+function unlockForDays(days, how){
+  const a = access();
+  const base = Math.max(a.unlockUntil||0, now());
+  a.unlockUntil = base + days*DAY;
+  a.plan = 'paid';
+  LS.set('gi_access', a);
+  toast(`Unlocked for ${days} day(s) ✓ ${how?('('+how+')'):''}`,'ok');
+  render();
+}
+function adminUnlock(){ sessionStorage.setItem('gi_admin','1'); const a=access(); a.role='admin'; LS.set('gi_access',a); }
+function simulateVip(on=true){ const a=access(); a.plan=on?'vip':'free'; LS.set('gi_access',a); toast(on?'VIP simulation ON':'VIP off','warn'); render(); }
+
+/* ── Settings / content stores ───────────────────────────── */
+const DEFAULT_SETTINGS = {hero:'Welcome to GeniusAI Infinity',accent:'#3ba776',ads:false,adCode:'',cashfree:'',whatsapp:'',feed:'',autoHermes:false,hermes:'',autoReturn:true};
+function settings(){ return Object.assign({}, DEFAULT_SETTINGS, LS.get('gi_settings',{})); }
+function saveSettings(s){ LS.set('gi_settings', s); }
+function posts(){ return LS.get('gi_posts', []); }
+function savePosts(p){ LS.set('gi_posts', p); }
+
+/* ── Providers ───────────────────────────────────────────── */
+const BUILTIN_PROVIDERS = [
+  {id:'gemini', name:'Gemini (server default)', providerId:'gemini', url:'https://generativelanguage.googleapis.com/v1beta', mode:'auto', model:'gemini-1.5-flash', context:'1000000', secretRef:'${GEMINI_API_KEY}', builtin:true},
+  {id:'omnirouter', name:'OmniRouter MCP', providerId:'omnirouter', url:'', mode:'mcp', model:'auto', context:'128000', secretRef:'${OMNIROUTER_API_KEY}', builtin:true},
+];
+function providers(){ const custom = LS.get('gi_providers',[]); return [...BUILTIN_PROVIDERS, ...custom]; }
+function saveCustomProviders(list){ LS.set('gi_providers', list); }
+function activeProviderId(){ return LS.get('gi_active','gemini'); }
+function activeProvider(){ return providers().find(p=>p.id===activeProviderId()) || providers()[0]; }
+
+/* ── Analytics / visitors / claims ───────────────────────── */
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function analytics(){ return LS.get('gi_analytics',{views:0,todayKey:todayKey(),todayViews:0,logins:0}); }
+function hit(){ const a=analytics(); a.views++; if(a.todayKey!==todayKey()){a.todayKey=todayKey();a.todayViews=0;} a.todayViews++; LS.set('gi_analytics',a); }
+function logVisitor(v){ const list=LS.get('gi_visitors',[]); list.unshift(v); LS.set('gi_visitors',list.slice(0,500)); const a=analytics(); a.logins++; LS.set('gi_analytics',a); }
+function claims(){ return LS.get('gi_claims',[]); }
+function addClaim(c){ const l=claims(); l.unshift(c); LS.set('gi_claims',l.slice(0,500)); }
+
+/* ── Toast ───────────────────────────────────────────────── */
+function toast(msg,kind='ok',ms=3200){
+  const el=document.createElement('div'); el.className='toast '+kind; el.textContent=msg;
+  $('#toasts').appendChild(el); setTimeout(()=>el.remove(), ms);
+}
+
+/* ── Tabs / routing with in-app history ──────────────────── */
+const TABS = [
+  {id:'home', label:()=>t('home')||'Home'},
+  {id:'research', label:()=>t('research')},
+  {id:'providers', label:()=>t('providers'), admin:true},
+  {id:'admin', label:()=>t('adminStudio'), admin:true},
+  {id:'legal', label:()=>t('legal')},
+];
+let CURRENT = 'home';
+function buildTabs(){
+  const nav=$('#tabs'); nav.innerHTML='';
+  TABS.forEach(tb=>{
+    if(tb.admin && !isAdmin()) return;
+    const b=document.createElement('button');
+    b.textContent=tb.label(); b.dataset.tab=tb.id;
+    if(tb.admin) b.classList.add('adminonly');
+    if(tb.id===CURRENT) b.classList.add('active');
+    b.onclick=()=>go(tb.id);
+    nav.appendChild(b);
+  });
+}
+function go(id, push=true){
+  CURRENT=id;
+  $$('.pane').forEach(p=>p.classList.remove('active'));
+  const pane=$('#pane-'+id); if(pane) pane.classList.add('active');
+  $$('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  const bb=$('#backbar'); bb.classList.toggle('show', id!=='home');
+  $('#crumb').textContent = (TABS.find(x=>x.id===id)?.label()||'');
+  if(push){ try{ history.pushState({tab:id},'', '#'+id); }catch{} }
+  window.scrollTo(0,0);
+  renderPane(id);
+}
+window.addEventListener('popstate', e=>{ const id=(e.state&&e.state.tab)|| (location.hash.slice(1)||'home'); go(id,false); });
+
+/* ── Render ──────────────────────────────────────────────── */
+function render(){
+  const s=settings();
+  document.documentElement.style.setProperty('--accent', s.accent||'#3ba776');
+  $('#heroHeadline').textContent = s.hero || 'Welcome to GeniusAI Infinity';
+  buildTabs();
+  renderStatusChip();
+  renderAccessBox();
+  renderAds();
+  renderPane(CURRENT);
+}
+function renderStatusChip(){
+  const chip=$('#statusChip'); const a=access();
+  if(isAdmin()){ chip.textContent='ADMIN'; chip.className='pill ok trial-chip'; return; }
+  if(a.plan==='vip'){ chip.textContent='VIP'; chip.className='pill ok trial-chip'; return; }
+  if(a.unlockUntil && now()<a.unlockUntil){
+    const left=Math.ceil((a.unlockUntil-now())/DAY);
+    chip.textContent='PASS · '+left+'d'; chip.className='pill ok trial-chip'; return;
+  }
+  const leftMs=TRIAL_MS-(now()-a.trialStart);
+  if(leftMs>0){ chip.textContent='TRIAL · '+fmtDur(leftMs); chip.className='pill warn trial-chip'; }
+  else { chip.textContent='LOCKED'; chip.className='pill bad trial-chip'; }
+}
+function fmtDur(ms){ const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000); return h>0?`${h}h ${m}m`:`${m}m`; }
+function renderAccessBox(){
+  const box=$('#accessBox'); const a=access(); const u=LS.get('gi_user',null);
+  let html='';
+  html += `<div class="kv"><span>Status</span><b>${isAdmin()?'Admin (unlimited)':a.plan==='vip'?'VIP (simulated)':a.unlockUntil&&now()<a.unlockUntil?'Paid pass':((now()-a.trialStart)<TRIAL_MS?'Free trial':'Locked')}</b></div>`;
+  if(!isAdmin() && a.plan!=='vip'){
+    if(a.unlockUntil && now()<a.unlockUntil) html += `<div class="kv"><span>Pass ends</span><b>${new Date(a.unlockUntil).toLocaleString()}</b></div>`;
+    else html += `<div class="kv"><span>Trial ends</span><b>${new Date(a.trialStart+TRIAL_MS).toLocaleString()}</b></div>`;
+  }
+  if(u) html += `<div class="kv"><span>Signed in</span><b>${esc(u.name)||'—'}</b></div>`;
+  html += `<div class="row" style="margin-top:12px">`;
+  if(isAdmin()){
+    html += `<button class="btn sm danger" onclick="revertFree()">Revert to free-play</button>`;
+  } else {
+    html += `<button class="btn sm ghost" onclick="simulateVip(true)">Simulate VIP (preview)</button>`;
+  }
+  html += `</div>`;
+  box.innerHTML=html;
+}
+function renderAds(){
+  const s=settings(); const show = s.ads && s.adCode;
+  ['#homeAd','#resAd'].forEach(sel=>{ const el=$(sel); if(!el) return; if(show){ el.style.display='block'; el.innerHTML=s.adCode; } else el.style.display='none'; });
+  const wa=$('#waLine'); if(s.whatsapp){ wa.style.display='block'; wa.innerHTML=`Need help? <a href="${esc(s.whatsapp)}" target="_blank" rel="noopener">WhatsApp support</a>`; } else wa.style.display='none';
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderPane(id){
+  if(id==='home') renderHome();
+  else if(id==='research') renderResearch();
+  else if(id==='providers') renderProviders();
+  else if(id==='admin') renderAdmin();
+  else if(id==='legal') renderLegal();
+}
+
+function renderHome(){
+  const gate=$('#gatedContent');
+  if(hasAccess()){
+    const pub = posts().filter(p=>p.status==='published');
+    gate.innerHTML = pub.length ? pub.slice(0,3).map(renderPostCard).join('') :
+      `<p class="muted">No content yet. Admin can add posts in Admin Studio. This area is unlocked for you ✓</p>`;
+  } else {
+    gate.innerHTML = `<div class="lock-ov">
+      <div style="font-size:40px">🔒</div>
+      <h3>Trial ended</h3>
+      <p class="muted">Get a ₹1 day pass (or ₹9 for 9 days) to continue. Admin login or VIP simulation also unlocks.</p>
+      <button class="btn primary" onclick="openPay()">Get a pass</button>
+    </div>`;
+  }
+}
+
+/* ── Research / feed ─────────────────────────────────────── */
+function ytId(url){ const m=String(url).match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/); return m?m[1]:null; }
+function renderPostCard(p){
+  let media='';
+  const yt=ytId(p.media||'');
+  if(yt) media=`<div style="position:relative;padding-top:56%;margin-bottom:8px"><iframe src="https://www.youtube.com/embed/${yt}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px" allowfullscreen loading="lazy"></iframe></div>`;
+  else if(p.media) media=`<img src="${esc(p.media)}" style="max-width:100%;border-radius:10px;margin-bottom:8px" loading="lazy" alt="">`;
+  let body='';
+  if(p.type==='markdown') body=`<div>${mdLite(p.body||'')}</div>`;
+  else if(p.type==='code'||p.type==='css'||p.type==='js') body=`<pre class="code">${esc(p.body||'')}</pre>`;
+  else body=`<div>${p.body||''}</div>`; // html (admin-authored, trusted author)
+  return `<div class="card"><h3>${esc(p.title)||'Untitled'}</h3>${media}${body}<div class="tag">${esc(p.type)} · ${new Date(p.ts).toLocaleDateString()}</div></div>`;
+}
+function mdLite(md){
+  return esc(md)
+    .replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>').replace(/^# (.*)$/gm,'<h2>$1</h2>')
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>')
+    .replace(/\[(.+?)\]\((https?:[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\n{2,}/g,'<br><br>').replace(/\n/g,'<br>');
+}
+async function renderResearch(){
+  const list=$('#postList');
+  const pub=posts().filter(p=>p.status==='published');
+  list.innerHTML = pub.length? pub.map(renderPostCard).join('') : '<p class="muted">No posts published yet.</p>';
+  const s=settings(); const fb=$('#feedBox'); fb.innerHTML='';
+  if(s.feed){
+    fb.innerHTML='<p class="muted small">Loading external feed…</p>';
+    try{
+      const items = await loadFeed(s.feed);
+      fb.innerHTML = items.length? ('<h3>From the feed</h3>'+items.slice(0,8).map(it=>{
+        const yt=ytId(it.link||it.url||'');
+        const thumb = yt?`https://img.youtube.com/vi/${yt}/hqdefault.jpg`:(it.thumbnail||'');
+        return `<div class="card"><div class="row" style="align-items:flex-start">${thumb?`<img src="${esc(thumb)}" style="width:120px;border-radius:8px" loading="lazy" alt="">`:''}<div><a href="${esc(it.link||it.url||'#')}" target="_blank" rel="noopener"><b>${esc(it.title||'Item')}</b></a><div class="small muted">${esc((it.desc||'').slice(0,160))}</div></div></div></div>`;
+      }).join('')) : '<p class="muted small">Feed empty or unreadable offline.</p>';
+    }catch(e){ fb.innerHTML='<p class="muted small">Feed unavailable (offline or blocked).</p>'; }
+  }
+}
+async function loadFeed(url){
+  const res=await fetch(url,{cache:'no-store'}); const ct=res.headers.get('content-type')||''; const txt=await res.text();
+  if(ct.includes('json')||txt.trim().startsWith('{')||txt.trim().startsWith('[')){
+    const j=JSON.parse(txt); const arr=Array.isArray(j)?j:(j.items||j.posts||j.data||[]);
+    return arr.map(x=>({title:x.title||x.name,link:x.link||x.url,desc:x.description||x.summary||x.content,thumbnail:x.thumbnail||x.image}));
+  }
+  const doc=new DOMParser().parseFromString(txt,'text/xml');
+  return [...doc.querySelectorAll('item,entry')].map(it=>({
+    title:it.querySelector('title')?.textContent,
+    link:it.querySelector('link')?.getAttribute('href')||it.querySelector('link')?.textContent,
+    desc:it.querySelector('description,summary,content')?.textContent,
+  }));
+}
+
+/* ── Providers UI ────────────────────────────────────────── */
+function renderProviders(){
+  if(!isAdmin()){ $('#pane-providers').innerHTML='<p class="muted">Admin only. Login as admin to manage providers.</p>'; return; }
+  const list=$('#provList'); const act=activeProviderId();
+  list.innerHTML = `<table class="tbl"><thead><tr><th>Name</th><th>Mode</th><th>Model</th><th>Secret</th><th></th></tr></thead><tbody>`+
+    providers().map(p=>`<tr>
+      <td><b>${esc(p.name)}</b>${p.id===act?' <span class="pill ok">active</span>':''}<div class="tag">${esc(p.providerId)} · ${esc(p.url||'(server default)')}</div></td>
+      <td>${esc(p.mode)}</td><td>${esc(p.model)}</td><td class="tag">${esc(p.secretRef)}</td>
+      <td><div class="row">
+        <button class="btn sm" onclick="useProv('${p.id}')">Use</button>
+        ${p.builtin?'':`<button class="btn sm ghost" onclick="editProv('${p.id}')">Edit</button><button class="btn sm danger" onclick="delProv('${p.id}')">Del</button>`}
+        <button class="btn sm ghost" onclick="testProv('${p.id}')">Test</button>
+      </div></td></tr>`).join('')+`</tbody></table>`;
+  $('#activeProvLabel').textContent = activeProvider()?.name || '—';
+  const s=settings(); $('#mcpUrl').value = LS.get('gi_mcpurl', s.hermes? '':'');
+}
+window.useProv=id=>{ LS.set('gi_active',id); toast('Active provider set','ok'); renderProviders(); };
+window.editProv=id=>{ const p=providers().find(x=>x.id===id); if(!p)return; openProvModal(p); };
+window.delProv=id=>{ saveCustomProviders(LS.get('gi_providers',[]).filter(x=>x.id!==id)); toast('Deleted','warn'); renderProviders(); };
+window.testProv=async id=>{
+  const p=providers().find(x=>x.id===id); if(!p)return;
+  toast('Testing '+p.name+'…','warn');
+  const t0=performance.now();
+  try{
+    const r=await callAI('ping — reply with OK', p, {maxTokens:5});
+    toast(`${p.name}: ${Math.round(performance.now()-t0)}ms · ${String(r).slice(0,40)}`,'ok',5000);
+  }catch(e){ toast(`${p.name} test failed: ${e.message}`,'bad',5000); }
+};
+function openProvModal(p){
+  $('#eId').value=p?.id||''; $('#eName').value=p?.name||''; $('#eProv').value=p?.providerId||'';
+  $('#eModel').value=p?.model||''; $('#eUrl').value=p?.url||''; $('#eMode').value=p?.mode||'auto';
+  $('#eCtx').value=p?.context||''; $('#eSecret').value=p?.secretRef||'${CUSTOM_PROVIDER_API_KEY}';
+  showModal('#provModal');
+}
+
+/* ── AI call (via serverless proxy; graceful offline) ───── */
+async function callAI(prompt, prov, opts={}){
+  prov = prov || activeProvider();
+  const payload = { provider:{providerId:prov.providerId,url:prov.url,mode:prov.mode,model:prov.model,secretRef:prov.secretRef}, prompt, maxTokens:opts.maxTokens||400 };
+  const res = await fetch('/.netlify/functions/ai-proxy', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  if(!res.ok){ const e=await res.text().catch(()=> ''); throw new Error('proxy '+res.status+' '+e.slice(0,120)); }
+  const j=await res.json(); return j.text ?? j.output ?? JSON.stringify(j);
+}
+
+/* ── Admin Studio ────────────────────────────────────────── */
+function renderAdmin(){
+  if(!isAdmin()){ $('#pane-admin').innerHTML='<p class="muted">Admin only.</p>'; return; }
+  const s=settings();
+  $('#sHero').value=s.hero; $('#sAccent').value=s.accent; $('#sAds').checked=!!s.ads; $('#sAdCode').value=s.adCode;
+  $('#sCashfree').value=s.cashfree; $('#sWhatsapp').value=s.whatsapp; $('#sFeed').value=s.feed;
+  $('#sAutoHermes').checked=!!s.autoHermes; $('#sHermes').value=s.hermes; $('#sAutoReturn').checked=!!s.autoReturn;
+  // analytics
+  const a=analytics();
+  $('#statCards').innerHTML = [['Total views',a.views],['Today',a.todayViews],['Logins',a.logins],['Claims',claims().length]]
+    .map(([k,v])=>`<div class="card" style="flex:1;min-width:120px;margin:0"><div class="muted small">${k}</div><div style="font-size:24px;font-weight:700">${v}</div></div>`).join('');
+  const vis=LS.get('gi_visitors',[]);
+  $('#visitorTbl').innerHTML = vis.length? `<table class="tbl"><thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>Lang</th><th>When</th></tr></thead><tbody>`+
+    vis.slice(0,50).map(v=>`<tr><td>${esc(v.name)}</td><td>${esc(v.phone)}</td><td>${esc(v.address||'')}</td><td>${esc(v.lang||'')}</td><td class="tag">${new Date(v.ts).toLocaleString()}</td></tr>`).join('')+`</tbody></table>` : '<p class="muted small">No visitors logged yet.</p>';
+  $('#claimTbl').innerHTML = claims().length? `<table class="tbl"><thead><tr><th>UTR/Ref</th><th>Amount</th><th>Status</th><th>When</th></tr></thead><tbody>`+
+    claims().map(c=>`<tr><td>${esc(c.utr)}</td><td>₹${esc(c.amount)}</td><td><span class="pill ${c.status==='verified'?'ok':'warn'}">${esc(c.status)}</span></td><td class="tag">${new Date(c.ts).toLocaleString()}</td></tr>`).join('')+`</tbody></table>` : '<p class="muted small">No claims yet.</p>';
+  // posts
+  $('#adminPostList').innerHTML = posts().length? `<table class="tbl"><thead><tr><th>Title</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>`+
+    posts().map(p=>`<tr><td>${esc(p.title)}</td><td>${esc(p.type)}</td><td><span class="pill ${p.status==='published'?'ok':'warn'}">${esc(p.status)}</span></td><td><button class="btn sm ghost" onclick="editPost('${p.id}')">Edit</button> <button class="btn sm danger" onclick="delPost('${p.id}')">Del</button></td></tr>`).join('')+`</tbody></table>` : '<p class="muted small">No posts.</p>';
+  $('#aiStudioPrompt').textContent = 'Build a single self-contained offline-first index.html PWA (inlined CSS/JS + service worker) with: configurable AI provider/endpoint console (OmniRouter MCP + custom), Cashfree ₹-per-day pass gate with zero-click return-URL/postMessage/cross-tab auto-sync + manual UTR fallback, admin CMS (HTML/CSS/JS/Markdown posts), visitor analytics, 7-language UI, and a Legal/DPDP tab. Keys stay server-side via a Netlify proxy.';
+}
+window.editPost=id=>{ const p=posts().find(x=>x.id===id); if(!p)return; $('#pTitle').value=p.title;$('#pType').value=p.type;$('#pStatus').value=p.status;$('#pMedia').value=p.media||'';$('#pBody').value=p.body||'';$('#pEditId').textContent='editing #'+id; $('#pSave').dataset.edit=id; go('admin'); };
+window.delPost=id=>{ savePosts(posts().filter(x=>x.id!==id)); toast('Post deleted','warn'); renderAdmin(); };
+window.revertFree=()=>{ sessionStorage.removeItem('gi_admin'); const a=access(); a.role='guest'; a.plan='free'; a.trialStart=now(); a.unlockUntil=0; LS.set('gi_access',a); toast('Reverted to original free-play mode','ok'); go('home'); render(); };
+
+/* ── Legal ───────────────────────────────────────────────── */
+function renderLegal(){
+  const g=settings().whatsapp;
+  $('#legalBox').innerHTML = `
+  <div class="card"><h3>Privacy Policy (DPDP Act, 2023)</h3><p class="small">We collect your name, phone and optional address <b>only after your explicit consent</b> at login, to provide access and support. Data minimization applies; we do not sell data. Admin-only staff can read it over HTTPS. You may request deletion via the Grievance Officer.</p></div>
+  <div class="card"><h3>Refund Policy</h3><p class="small">Day passes (₹1/day, ₹9/9-days) are digital and non-refundable once unlocked, except on duplicate/failed charges — contact support with your UTR within 7 days.</p></div>
+  <div class="card"><h3>Terms of Use</h3><p class="small">Access is per the active plan/trial. Admin and VIP states are for authorized use only. The soft paywall is server-verifiable but not uncrackable; do not misuse.</p></div>
+  <div class="card"><h3>Medical / Professional Disclaimer</h3><p class="small">Any content here is general information, not professional, medical or legal advice. Verify with a qualified professional before acting.</p></div>
+  <div class="card"><h3>Grievance Officer</h3><p class="small">For privacy requests or complaints, contact the Grievance Officer${g?` via <a href="${esc(g)}" target="_blank" rel="noopener">WhatsApp</a>`:''}. We respond within the DPDP timelines.</p></div>`;
+}
+
+/* ── Payment (soft gate now) ─────────────────────────────── */
+const PLANS=[{rs:1,days:1},{rs:9,days:9},{rs:29,days:29}];
+function openPay(){
+  const row=$('#planRow'); row.innerHTML='';
+  PLANS.forEach(pl=>{ const b=document.createElement('button'); b.className='btn primary'; b.textContent=`₹${pl.rs} · ${pl.days}d`; b.onclick=()=>startPay(pl); row.appendChild(b); });
+  $('#payStep2').style.display='none';
+  const s=settings(); const wa=$('#waBtn');
+  if(s.whatsapp){ wa.style.display=''; wa.href=s.whatsapp; } else wa.style.display='none';
+  showModal('#payModal');
+}
+let PENDING_PLAN=null;
+function startPay(pl){
+  PENDING_PLAN=pl;
+  const s=settings();
+  const order='GI'+Math.random().toString(36).slice(2,8).toUpperCase();
+  LS.set('gi_pending',{order,rs:pl.rs,days:pl.days,ts:now()});
+  $('#payStep2').style.display='block';
+  if(s.cashfree){
+    // Open admin-configured Cashfree form; pass order ref so return-sync can match.
+    const url=s.cashfree+(s.cashfree.includes('?')?'&':'?')+'order_id='+encodeURIComponent(order)+'&amount='+pl.rs;
+    const w=window.open(url,'_blank','noopener');
+    if(!w) toast('Popup blocked — tap "Pay via Cashfree" again or use the link','warn');
+    if(s.autoHermes && s.hermes) pollHermes(order, pl.days);
+  } else {
+    toast('No Cashfree form set. Admin: add the form URL in Settings. Use UTR/VIP below.','warn',5000);
+  }
+}
+$('#utrSubmit')?.addEventListener('click',()=>{
+  const utr=($('#utrInput').value||'').trim(); const pl=PENDING_PLAN||PLANS[0];
+  if(utr.length<6){ toast('Enter a valid reference (min 6 chars)','bad'); return; }
+  addClaim({utr,amount:pl.rs,ts:now(),status:'pending'});
+  // Serverless-later: POST to verify; offline → store as pending claim for admin.
+  verifyUtrServer(utr,pl).then(ok=>{
+    if(ok){ unlockForDays(pl.days,'UTR verified'); hideModal('#payModal'); }
+    else toast('Submitted. Admin will verify your UTR shortly.','warn',4500);
+  }).catch(()=>toast('Submitted (offline). Admin will verify your UTR.','warn',4500));
+});
+$('#vipRedeem')?.addEventListener('click',()=>{
+  const code=($('#vipInput').value||'').trim().toUpperCase();
+  // Demo client codes; production validates server-side.
+  const MAP={'VIP-1DAY':1,'VIP-9DAY':9,'VIP-FREE':30};
+  if(MAP[code]){ unlockForDays(MAP[code],'VIP code'); hideModal('#payModal'); }
+  else toast('Invalid or server-only VIP code','bad');
+});
+async function verifyUtrServer(utr,pl){
+  try{ const r=await fetch('/.netlify/functions/pay-verify?utr='+encodeURIComponent(utr)); if(!r.ok) return false; const j=await r.json(); return j.paid && Number(j.amount)===pl.rs; }
+  catch{ return false; }
+}
+async function pollHermes(order, days){
+  const s=settings(); let tries=0;
+  const iv=setInterval(async()=>{
+    tries++; if(tries>20){ clearInterval(iv); return; }
+    try{
+      const r=await fetch(s.hermes+encodeURIComponent(order),{cache:'no-store'});
+      if(r.ok){ const j=await r.json(); if(j.status==='PAID'||j.paid){ clearInterval(iv); unlockForDays(days,'Hermes auto-sync'); hideModal('#payModal'); } }
+    }catch{}
+  }, 4000);
+}
+
+/* ── Zero-click auto-sync: return URL + postMessage + cross-tab ── */
+function checkReturnParams(){
+  const s=settings(); if(!s.autoReturn) return;
+  const q=new URLSearchParams(location.search); const hash=location.hash.toLowerCase();
+  const ok = /success|paid/i.test(q.get('payment_status')||'') || /paid/i.test(q.get('cf_status')||'') || hash.includes('paid') || (q.get('order_status')||'').toUpperCase()==='PAID';
+  if(ok){
+    const pend=LS.get('gi_pending',null);
+    const amt = Number(q.get('amount')|| (pend&&pend.rs) || 1);
+    const days = (pend&&pend.days) || amt || 1;
+    unlockForDays(days,'return-URL auto-sync');
+    // clean the URL
+    try{ history.replaceState({}, '', location.pathname); }catch{}
+  }
+}
+window.addEventListener('message', e=>{
+  // Payment form (same deployment) can postMessage({type:'gi-paid',days,amount})
+  if(e.data && e.data.type==='gi-paid'){ const d=e.data; unlockForDays(d.days|| d.amount||1,'postMessage'); hideModal('#payModal'); }
+});
+// Cross-tab: a success tab writes gi_paid_signal; this tab reacts.
+window.addEventListener('storage', e=>{
+  if(e.key==='gi_paid_signal' && e.newValue){ try{ const d=JSON.parse(e.newValue); unlockForDays(d.days||1,'cross-tab'); }catch{} }
+});
+try{ const bc=new BroadcastChannel('gi'); bc.onmessage=m=>{ if(m.data&&m.data.type==='paid'){ unlockForDays(m.data.days||1,'broadcast'); } }; window.__gibc=bc; }catch{}
+
+/* ── Modals helpers ──────────────────────────────────────── */
+function showModal(sel){ $(sel).classList.add('show'); }
+function hideModal(sel){ $(sel).classList.remove('show'); }
+$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal-bg').classList.remove('show'));
+$$('.modal-bg').forEach(bg=>bg.addEventListener('click',e=>{ if(e.target===bg) bg.classList.remove('show'); }));
+
+/* ── Login ───────────────────────────────────────────────── */
+$('#loginBtn').onclick=()=>{ const u=LS.get('gi_user',null); if(u) $('#vName').value=u.name, $('#vPhone').value=u.phone, $('#vAddr').value=u.address||''; showModal('#loginModal'); };
+$('#tabVisitor').onclick=()=>{ $('#tabVisitor').classList.add('active');$('#tabVisitor').classList.remove('ghost');$('#tabAdmin').classList.add('ghost');$('#tabAdmin').classList.remove('active'); $('#visitorForm').style.display='';$('#adminForm').style.display='none'; };
+$('#tabAdmin').onclick=()=>{ $('#tabAdmin').classList.add('active');$('#tabAdmin').classList.remove('ghost');$('#tabVisitor').classList.add('ghost');$('#tabVisitor').classList.remove('active'); $('#adminForm').style.display='';$('#visitorForm').style.display='none'; };
+$('#doLogin').onclick=()=>{
+  if($('#adminForm').style.display!=='none'){
+    if($('#aUser').value.trim()===ADMIN_USER && $('#aPass').value===ADMIN_PASS){ adminUnlock(); toast('Admin login OK','ok'); hideModal('#loginModal'); render(); go('admin'); }
+    else toast('Invalid admin credentials','bad');
+    return;
+  }
+  const name=$('#vName').value.trim(), phone=$('#vPhone').value.trim();
+  if(!name){ toast('Enter your name','bad'); return; }
+  if(!/^[6-9]\d{9}$/.test(phone)){ toast('Enter a valid 10-digit Indian mobile','bad'); return; }
+  if(!$('#vConsent').checked){ toast('Please give consent to continue (DPDP)','bad'); return; }
+  const u={name,phone,address:$('#vAddr').value.trim(),lang:LANG,ts:now(),consent:true};
+  LS.set('gi_user',u); logVisitor(u); toast('Welcome, '+name,'ok'); hideModal('#loginModal'); render();
+};
+
+/* ── Admin Studio actions ────────────────────────────────── */
+$('#pSave').onclick=()=>{
+  const title=$('#pTitle').value.trim(); if(!title){ toast('Title required','bad'); return; }
+  const editId=$('#pSave').dataset.edit;
+  let list=posts();
+  const rec={ id:editId||('p'+now().toString(36)), title, type:$('#pType').value, status:$('#pStatus').value, media:$('#pMedia').value.trim(), body:$('#pBody').value, ts:now() };
+  if(editId){ list=list.map(p=>p.id===editId?rec:p); delete $('#pSave').dataset.edit; $('#pEditId').textContent=''; }
+  else list.unshift(rec);
+  savePosts(list); toast('Saved','ok'); ['#pTitle','#pMedia','#pBody'].forEach(s=>$(s).value=''); renderAdmin();
+};
+$('#sSave').onclick=()=>{
+  const s=settings();
+  Object.assign(s,{hero:$('#sHero').value,accent:$('#sAccent').value,ads:$('#sAds').checked,adCode:$('#sAdCode').value,cashfree:$('#sCashfree').value.trim(),whatsapp:$('#sWhatsapp').value.trim(),feed:$('#sFeed').value.trim(),autoHermes:$('#sAutoHermes').checked,hermes:$('#sHermes').value.trim(),autoReturn:$('#sAutoReturn').checked});
+  saveSettings(s); toast('Settings saved','ok'); render();
+};
+$('#simHermes').onclick=()=>{ const pend=LS.get('gi_pending',null); const days=(pend&&pend.days)||1; unlockForDays(days,'Simulated Hermes push'); };
+$('#payBtn').onclick=openPay; window.openPay=openPay;
+$('#utrBtn').onclick=()=>{ openPay(); $('#payStep2').style.display='block'; };
+
+/* ── Providers modal save/test/discover ──────────────────── */
+$('#addProvBtn').onclick=()=>openProvModal(null);
+$('#eSave').onclick=()=>{
+  const url=$('#eUrl').value.trim();
+  if(url && !/^https:\/\//i.test(url)){ toast('Endpoint URL must be https://','bad'); return; }
+  const list=LS.get('gi_providers',[]);
+  const id=$('#eId').value|| ('c'+now().toString(36));
+  const rec={id,name:$('#eName').value.trim()||'Custom',providerId:$('#eProv').value.trim()||'custom',url,mode:$('#eMode').value,model:$('#eModel').value.trim()||'auto',context:$('#eCtx').value.trim(),secretRef:$('#eSecret').value.trim()||'${CUSTOM_PROVIDER_API_KEY}',builtin:false};
+  const i=list.findIndex(x=>x.id===id); if(i>=0) list[i]=rec; else list.push(rec);
+  saveCustomProviders(list); hideModal('#provModal'); toast('Endpoint saved','ok'); renderProviders();
+};
+$('#eTest').onclick=async()=>{
+  const p={providerId:$('#eProv').value,url:$('#eUrl').value,mode:$('#eMode').value,model:$('#eModel').value,secretRef:$('#eSecret').value};
+  toast('Testing…','warn'); try{ const r=await callAI('ping',p,{maxTokens:5}); toast('OK · '+String(r).slice(0,40),'ok',5000);}catch(e){ toast('Failed: '+e.message,'bad',5000);} };
+$('#eDiscover').onclick=async()=>{
+  try{ const r=await fetch('/.netlify/functions/ai-proxy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'models',provider:{url:$('#eUrl').value,mode:$('#eMode').value,secretRef:$('#eSecret').value}})}); const j=await r.json(); toast('Models: '+(j.models||[]).slice(0,5).join(', '),'ok',6000);}catch(e){ toast('Discover needs the serverless proxy (deploy first).','warn',5000);} };
+$('#mcpDiscover').onclick=async()=>{
+  const url=$('#mcpUrl').value.trim(); LS.set('gi_mcpurl',url); if(!/^https:\/\//.test(url)){ toast('MCP URL must be https','bad'); return; }
+  $('#mcpOut').textContent='Discovering via proxy…';
+  try{ const r=await fetch('/.netlify/functions/ai-proxy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'mcp-tools',url})}); const j=await r.json(); $('#mcpOut').innerHTML='Tools: '+esc((j.tools||[]).join(', ')||'none'); }
+  catch{ $('#mcpOut').textContent='MCP discovery needs the serverless proxy (deploy first).'; }
+};
+$('#mcpCopy').onclick=()=>{
+  const url=$('#mcpUrl').value.trim()||'https://your-omnirouter.example.com/mcp';
+  const cfg=JSON.stringify({mcpServers:{omnirouter:{type:'http',url,headers:{Authorization:'Bearer ${OMNIROUTER_API_KEY}'}}}},null,2);
+  navigator.clipboard?.writeText(cfg).then(()=>toast('Drop-in MCP JSON copied','ok'),()=>toast(cfg,'ok',6000));
+};
+$('#aiRun').onclick=async()=>{
+  const p=$('#aiPrompt').value.trim(); if(!p){ toast('Enter a prompt','bad'); return; }
+  const out=$('#aiOut'); out.style.display='block'; out.textContent='Generating via '+(activeProvider()?.name||'provider')+'…';
+  try{ out.textContent=await callAI(p); }catch(e){ out.textContent='⚠ '+e.message+'\n\nThe live AI Generator needs the serverless proxy deployed (keys stay server-side). In offline/preview this is expected.'; }
+};
+$('#copyPrompt').onclick=()=>{ navigator.clipboard?.writeText($('#aiStudioPrompt').textContent); toast('Prompt copied','ok'); };
+
+/* ── Language selector ───────────────────────────────────── */
+(function(){ const sel=$('#langSel'); Object.entries(LANGS).forEach(([k,v])=>{ const o=document.createElement('option'); o.value=k;o.textContent=v;sel.appendChild(o); }); sel.value=LANG; sel.onchange=()=>{ LANG=sel.value; LS.set('gi_lang',LANG); applyI18n(); render(); }; })();
+
+/* ── Back button ─────────────────────────────────────────── */
+$('#backBtn').onclick=()=>{ if(history.length>1) history.back(); else go('home'); };
+
+/* ── Boot ────────────────────────────────────────────────── */
+function boot(){
+  initAccess(); hit();
+  const u=LS.get('gi_user',null); // prefill handled on login open
+  applyI18n();
+  checkReturnParams();
+  const start=(location.hash.slice(1))||'home';
+  CURRENT = TABS.find(x=>x.id===start && (!x.admin||isAdmin()))? start:'home';
+  render(); go(CURRENT,false);
+  // live trial countdown
+  setInterval(renderStatusChip, 30000);
+  // service worker (HTTPS/localhost only)
+  if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+}
+boot();
+</script>
+</body>
+</html>
