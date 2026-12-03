@@ -1,7 +1,7 @@
 # CoserveU — Payments & Access Setup (Cashfree + Netlify)
 
 ## Access model (built in)
-- **1 hour FREE per day - anyone can use every feature for 1 hour each day.
+- **1 hour FREE per day** — anyone can use every feature for 1 hour each day (active-usage timer).
 - **After the daily free hour** — premium tabs (Diagnosis Helper, Symptom Checker, Diet Plan, Herbs, Sujok, Mantra/Tantra, Reference Library) lock. Home, Donate, Emergency and About stay free.
 - **VIP pass = ₹100 / week.** After a successful Cashfree payment the VIP pass **auto-activates** (the app verifies the payment server-side, then unlocks for 7 days). During the VIP week the app also works **offline**.
 - **Admin login** — admin email + passcode unlocks everything with no payment.
