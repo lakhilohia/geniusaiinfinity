@@ -389,7 +389,7 @@ function adminUnlock(){ sessionStorage.setItem('gi_admin','1'); const a=access()
 function simulateVip(on=true){ const a=access(); a.plan=on?'vip':'free'; LS.set('gi_access',a); toast(on?'VIP simulation ON':'VIP off','warn'); render(); }
 
 /* ── Settings / content stores ───────────────────────────── */
-const DEFAULT_SETTINGS = {hero:'Welcome to GeniusAI Infinity',accent:'#3ba776',ads:false,adCode:'',cashfree:'',whatsapp:'',feed:'',autoHermes:false,hermes:'',autoReturn:true};
+const DEFAULT_SETTINGS = {hero:'Welcome to GeniusAI Infinity',accent:'#3ba776',ads:false,adCode:'',cashfree:'https://payments.cashfree.com/forms?code=softwaree',whatsapp:'',feed:'',autoHermes:false,hermes:'',autoReturn:true};
 function settings(){ return Object.assign({}, DEFAULT_SETTINGS, LS.get('gi_settings',{})); }
 function saveSettings(s){ LS.set('gi_settings', s); }
 function posts(){ return LS.get('gi_posts', []); }
